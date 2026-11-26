@@ -47,7 +47,7 @@ export default function MachineStatusFilterDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-40 overflow-hidden">
+    <div className="fixed inset-0 z-40 mt-0! overflow-hidden">
       {/* Backdrop mờ phía sau */}
       <div
         className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity animate-fade-in"

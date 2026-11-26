@@ -1,16 +1,15 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
 import MachineFormLeftInputs from './form/left_panel/MachineFormLeftInputs';
 import MachineFormTopTabs from './form/navigation/MachineFormTopTabs';
 import MachineFormContentSwitcher from './form/MachineFormContentSwitcher';
-import { DEFAULT_MACHINE_SCREW_CONFIGS, DEFAULT_MACHINE_PRESSFIT_CONFIGS, DEFAULT_MACHINE_AUDIT_LOGS } from './form/constants/formModalConstants';
+import useMachineConfigForm from './form/hooks/useMachineConfigForm';
 
 export default function MachineConfigFormModal({
   isOpen,
-  mode = 'create', // 'create' | 'edit'
-  title, // Cho phép tùy biến tiêu đề modal qua props
-  submitButtonText, // Cho phép tùy biến nhãn nút submit qua props
+  mode = 'create',
+  title,
+  submitButtonText,
   initialData,
   onClose,
   onSubmit
@@ -20,229 +19,16 @@ export default function MachineConfigFormModal({
   const isFoxconn = brand === 'foxconn';
   const isEdit = mode === 'edit';
 
-  // Default validation keys mẫu chuẩn công nghiệp
-  const DEFAULT_MACHINE_VALIDATION_KEYS = [
-    {
-      id: 1,
-      step: 'ST01',
-      keyName: 'BARCODE_MAIN',
-      displayName: 'Mã vạch Mainboard',
-      valueType: 'string',
-      isRequired: true,
-      isBypass: false,
-      isVerify: true,
-      isSfcKeyPart: true,
-      isActive: true
-    },
-    {
-      id: 2,
-      step: 'ST01',
-      keyName: 'MAC_ADDRESS',
-      displayName: 'Địa chỉ MAC Card Mạng',
-      valueType: 'string',
-      isRequired: true,
-      isBypass: false,
-      isVerify: false,
-      isSfcKeyPart: true,
-      isActive: true
-    },
-    {
-      id: 3,
-      step: 'ST01',
-      keyName: 'TORQUE_SCREW_01',
-      displayName: 'Lực siết ốc vị trí #1',
-      valueType: 'double',
-      isRequired: false,
-      isBypass: true,
-      isVerify: false,
-      isSfcKeyPart: false,
-      isActive: true
-    }
-  ];
-
-  // 12 trường form chuẩn theo plan
-  const defaultState = {
-    customer: 'NVIDIA',
-    factory: 'Nhà máy F01 - Bắc Ninh',
-    floor: '1F',
-    line: 'Line 01 - High-Speed SMT',
-    lineName: 'Line 01 - High-Speed SMT',
-    productName: 'NVIDIA HGX B200',
-    productType: 'AI GPU Accelerator Board',
-    groupName: 'SMT Surface Mount Group A',
-    machineName: '',
-    stationIp: '',
-    hostName: '',
-    step: 'ST01 - Solder Paste Printing (SPP)',
-    description: '',
-    // Technical fallback
-    stationCode: '',
-    sequenceOrder: 1,
-    targetUph: 120,
-    targetCycleTime: 30.0,
-    warningTolerance: 5.0,
-    enableUphMonitoring: true,
-    isActive: true,
-    // Machine Flags
-    isAutoLine: true,
-    isSfcPreCheck: true,
-    isSfcStation: true,
-    sendSfcOnPassOnly: false,
-    allowFailPassThrough: true,
-    // Validation Keys
-    validationKeys: DEFAULT_MACHINE_VALIDATION_KEYS,
-    // Routing Configs (Tab 3)
-    stepRouting: {
-      mainKey: 'BARCODE_MAIN',
-      mode: 0
-    },
-    routingConfigs: [
-      {
-        id: 1,
-        product: 'NVIDIA HGX B200',
-        line: 'Line 01 - High-Speed SMT',
-        step: 'ST01',
-        twinStep: 11,
-        mode: 0,
-        allowCarrierSwap: true,
-        isPicker: true,
-        sfcTriggerStep: null,
-        isActive: true
-      },
-      {
-        id: 2,
-        product: 'NVIDIA HGX B200',
-        line: 'Line 01 - High-Speed SMT',
-        step: 'ST01',
-        twinStep: 12,
-        mode: 0,
-        allowCarrierSwap: false,
-        isPicker: false,
-        sfcTriggerStep: null,
-        isActive: true
-      }
-    ],
-    // UPH Config (Tab 4)
-    uphConfig: {
-      targetUph: 120,
-      targetCycleTime: 30.0,
-      warningTolerance: 5.0,
-      enableUphMonitoring: true
-    },
-    // Screw Config (Tab 5)
-    screwConfigs: DEFAULT_MACHINE_SCREW_CONFIGS,
-    // Pressfit Config (Tab 6)
-    pressfitConfigs: DEFAULT_MACHINE_PRESSFIT_CONFIGS,
-    // History & Restore (Tab 7)
-    auditLogs: DEFAULT_MACHINE_AUDIT_LOGS
-  };
-
-  const [formData, setFormData] = useState(defaultState);
-  const [errors, setErrors] = useState({});
-  const [activeTab, setActiveTab] = useState('machine-config');
-
-  useEffect(() => {
-    if (initialData && isEdit) {
-      setFormData({
-        ...defaultState,
-        ...initialData,
-        line: initialData.line || initialData.lineName || defaultState.line,
-        lineName: initialData.lineName || initialData.line || defaultState.lineName,
-        validationKeys: Array.isArray(initialData.validationKeys) && initialData.validationKeys.length > 0
-          ? initialData.validationKeys
-          : DEFAULT_MACHINE_VALIDATION_KEYS,
-        stepRouting: initialData.stepRouting || defaultState.stepRouting,
-        routingConfigs: Array.isArray(initialData.routingConfigs) && initialData.routingConfigs.length > 0
-          ? initialData.routingConfigs
-          : defaultState.routingConfigs,
-        uphConfig: initialData.uphConfig || {
-          targetUph: initialData.targetUph ?? defaultState.targetUph,
-          targetCycleTime: initialData.targetCycleTime ?? defaultState.targetCycleTime,
-          warningTolerance: initialData.warningTolerance ?? 5.0,
-          enableUphMonitoring: initialData.enableUphMonitoring ?? true
-        },
-        screwConfigs: Array.isArray(initialData.screwConfigs) && initialData.screwConfigs.length > 0
-          ? initialData.screwConfigs
-          : DEFAULT_MACHINE_SCREW_CONFIGS,
-        pressfitConfigs: Array.isArray(initialData.pressfitConfigs) && initialData.pressfitConfigs.length > 0
-          ? initialData.pressfitConfigs
-          : DEFAULT_MACHINE_PRESSFIT_CONFIGS,
-        auditLogs: Array.isArray(initialData.auditLogs) && initialData.auditLogs.length > 0
-          ? initialData.auditLogs
-          : DEFAULT_MACHINE_AUDIT_LOGS
-      });
-    } else {
-      setFormData(defaultState);
-    }
-    setErrors({});
-    setActiveTab('machine-config');
-  }, [initialData, isEdit, isOpen]);
+  const {
+    formData,
+    errors,
+    activeTab,
+    setActiveTab,
+    handleFieldChange,
+    handleSubmit
+  } = useMachineConfigForm({ isOpen, isEdit, initialData, onSubmit, t });
 
   if (!isOpen) return null;
-
-  // Validation logic
-  const validate = () => {
-    const errs = {};
-    if (!formData.machineName || !formData.machineName.trim()) {
-      errs.machineName = t('modals.form.validation.machineNameRequired');
-    }
-
-    const ipRegex = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    if (!formData.stationIp || !formData.stationIp.trim()) {
-      errs.stationIp = t('modals.form.validation.stationIpRequired');
-    } else if (!ipRegex.test(formData.stationIp.trim())) {
-      errs.stationIp = t('modals.form.validation.stationIpInvalid');
-    }
-
-    if (!formData.hostName || !formData.hostName.trim()) {
-      errs.hostName = t('modals.form.validation.hostNameRequired');
-    }
-
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
-
-  // Field change handler
-  const handleFieldChange = (field, value) => {
-    setFormData(prev => {
-      const updated = { ...prev, [field]: value };
-      // Đồng bộ line và lineName nếu có
-      if (field === 'line') updated.lineName = value;
-      if (field === 'lineName') updated.line = value;
-      return updated;
-    });
-
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  // Submit handler
-  const handleSubmit = (e) => {
-    if (e && e.preventDefault) e.preventDefault();
-    if (!validate()) return;
-
-    const finalData = {
-      ...formData,
-      lineName: formData.lineName || formData.line,
-      stationCode: formData.stationCode?.trim() || `MC-${formData.machineName.replace(/\s+/g, '-').slice(0, 8).toUpperCase()}`,
-      validationKeys: Array.isArray(formData.validationKeys) ? formData.validationKeys : [],
-      stepRouting: formData.stepRouting || { mainKey: 'BARCODE_MAIN', mode: 0 },
-      routingConfigs: Array.isArray(formData.routingConfigs) ? formData.routingConfigs : [],
-      targetUph: formData.uphConfig?.targetUph ?? formData.targetUph ?? 120,
-      targetCycleTime: formData.uphConfig?.targetCycleTime ?? formData.targetCycleTime ?? 30.0,
-      warningTolerance: formData.uphConfig?.warningTolerance ?? formData.warningTolerance ?? 5.0,
-      enableUphMonitoring: formData.uphConfig?.enableUphMonitoring ?? formData.enableUphMonitoring ?? true,
-      uphConfig: formData.uphConfig || {
-        targetUph: formData.targetUph ?? 120,
-        targetCycleTime: formData.targetCycleTime ?? 30.0,
-        warningTolerance: formData.warningTolerance ?? 5.0,
-        enableUphMonitoring: formData.enableUphMonitoring ?? true
-      }
-    };
-
-    onSubmit(finalData);
-  };
 
   // Tiêu đề động: ưu tiên prop title từ ngoài truyền vào, nếu không thì dùng fallback theo mode
   const modalDisplayTitle = title || (

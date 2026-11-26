@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import useTheme from '../../../../../hooks/useTheme';
+import useTheme from '../../../../../../hooks/useTheme';
 import { SAMPLE_SERIAL_NUMBERS, INITIAL_PRODUCT_MODELS } from '../../mock/productNvidiaMockData';
 
 export default function SearchSerialNumberModal({

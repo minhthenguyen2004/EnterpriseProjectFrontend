@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../../hooks/useTheme';
+import useAoiDataTab from './useAoiDataTab';
 
 export default function AoiDataTab({
   aoiData = [],
@@ -10,56 +10,22 @@ export default function AoiDataTab({
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
 
-  // Filter mode: 'all' | 'step'
-  const [filterMode, setFilterMode] = useState('all');
-  const [selectedStepFilter, setSelectedStepFilter] = useState('');
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
-  const [downloadSingleSuccess, setDownloadSingleSuccess] = useState(false);
-
-  // Danh sách các Step độc nhất để lọc
-  const uniqueSteps = useMemo(() => {
-    return Array.from(new Set(aoiData.map((d) => d.step)));
-  }, [aoiData]);
-
-  const filteredData = useMemo(() => {
-    if (filterMode === 'step' && selectedStepFilter) {
-      return aoiData.filter((d) => d.step === selectedStepFilter);
-    }
-    return aoiData;
-  }, [aoiData, filterMode, selectedStepFilter]);
-
-  // Phần tử AOI đang được chọn xem ảnh ở khung bên phải (mặc định là dòng đầu tiên)
-  const [selectedItem, setSelectedItem] = useState(() => aoiData[0] || null);
-
-  // Cập nhật selectedItem khi dữ liệu lọc thay đổi
-  useEffect(() => {
-    if (filteredData.length > 0) {
-      if (!selectedItem || !filteredData.some((d) => d.id === selectedItem.id)) {
-        setSelectedItem(filteredData[0]);
-      }
-    } else {
-      setSelectedItem(null);
-    }
-  }, [filteredData, selectedItem]);
-
-  const handleRowClick = (item) => {
-    setSelectedItem(item);
-    if (onSelectAoiItem) {
-      onSelectAoiItem(item);
-    }
-  };
-
-  const handleDownloadAll = () => {
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 2500);
-  };
-
-  const handleDownloadSingle = () => {
-    setDownloadSingleSuccess(true);
-    setTimeout(() => setDownloadSingleSuccess(false), 2000);
-  };
-
-  const isSelectedFail = selectedItem?.result === 'FAIL' || selectedItem?.result === 'NG';
+  const {
+    filterMode,
+    selectedStepFilter,
+    setSelectedStepFilter,
+    downloadSuccess,
+    downloadSingleSuccess,
+    uniqueSteps,
+    filteredData,
+    selectedItem,
+    isSelectedFail,
+    handleToggleStepFilter,
+    handleViewAll,
+    handleRowClick,
+    handleDownloadAll,
+    handleDownloadSingle
+  } = useAoiDataTab({ aoiData, onSelectAoiItem });
 
   return (
     <div className="flex flex-col h-full space-y-2.5">
@@ -70,17 +36,7 @@ export default function AoiDataTab({
           <div className="relative inline-flex items-center">
             <button
               type="button"
-              onClick={() => {
-                if (filterMode === 'step') {
-                  setFilterMode('all');
-                  setSelectedStepFilter('');
-                } else {
-                  setFilterMode('step');
-                  if (uniqueSteps.length > 0 && !selectedStepFilter) {
-                    setSelectedStepFilter(uniqueSteps[0]);
-                  }
-                }
-              }}
+              onClick={handleToggleStepFilter}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
                 filterMode === 'step'
                   ? isFoxconn
@@ -119,10 +75,7 @@ export default function AoiDataTab({
           {/* Nút 2: Xem tất cả */}
           <button
             type="button"
-            onClick={() => {
-              setFilterMode('all');
-              setSelectedStepFilter('');
-            }}
+            onClick={handleViewAll}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
               filterMode === 'all'
                 ? isFoxconn

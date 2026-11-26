@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import i18n from '../../../../locales/i18n';
+import i18n from '../../../../../locales/i18n';
 import { INITIAL_PRODUCT_MODELS, SAMPLE_SERIAL_NUMBERS } from '../mock/productNvidiaMockData';
 
 export function useProductNvidiaData() {

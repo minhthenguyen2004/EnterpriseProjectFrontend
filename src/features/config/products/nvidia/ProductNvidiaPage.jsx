@@ -1,11 +1,11 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import useTheme from '../../../hooks/useTheme';
-import PageHeaderBar from '../../../components/common/PageHeaderBar';
+import useTheme from '../../../../hooks/useTheme';
+import PageHeaderBar from '../../../../components/common/PageHeaderBar';
 import { useProductNvidiaData } from './hooks/useProductNvidiaData';
 import ProductToolbar from './components/ProductToolbar';
 import ProductTable from './components/ProductTable';
-import Pagination from '../../../components/common/Pagination';
+import Pagination from '../../../../components/common/Pagination';
 import AddEditProductModal from './components/modals/AddEditProductModal';
 import ImportProductFileModal from './components/modals/ImportProductFileModal';
 import SearchSerialNumberModal from './components/modals/SearchSerialNumberModal';

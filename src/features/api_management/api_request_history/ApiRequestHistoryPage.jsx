@@ -19,6 +19,7 @@ import {
  * 4. Modal đối soát toàn văn Request Payload & Response Body hỗ trợ JSON Pretty Print & 1-click copy
  * 5. Tương thích 100% hai giao diện thương hiệu Foxconn (Light) và NVIDIA (Dark)
  */
+
 export default function ApiRequestHistoryPage() {
   const { t } = useTranslation('api');
   const { brand } = useTheme();

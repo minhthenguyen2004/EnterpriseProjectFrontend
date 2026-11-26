@@ -1,3 +1,3 @@
-export { default } from '../../../products/nvidia/ProductNvidiaPage';
-export * from '../../../products/nvidia/ProductNvidiaPage';
+export { default } from './ProductNvidiaPage';
+export * from './ProductNvidiaPage';
 

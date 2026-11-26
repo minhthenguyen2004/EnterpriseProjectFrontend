@@ -43,16 +43,16 @@ export default function AutolineFilterDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-40 flex">
+    <div className="fixed inset-0 z-40 mt-0! overflow-hidden">
       {/* Backdrop mờ phía sau */}
       <div
         onClick={onClose}
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-300"
       />
 
-      {/* Drawer trượt từ lề trái */}
+      {/* Drawer trượt từ lề trái (full chiều dọc viewport) */}
       <div
-        className={`relative z-50 w-96 max-w-[92vw] h-full flex flex-col shadow-2xl transition-all duration-300 ${
+        className={`fixed inset-y-0 left-0 z-50 w-96 max-w-[92vw] h-dvh flex flex-col shadow-2xl transition-all duration-300 ${
           isFoxconn
             ? 'bg-white border-r border-slate-200 text-slate-800'
             : 'bg-zinc-900 border-r border-zinc-800 text-white backdrop-blur-xl'

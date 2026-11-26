@@ -1,13 +1,8 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import useUphTaktTimeForm from './useUphTaktTimeForm';
 
 /**
  * Khung cấu hình UPH & TAKT TIME CONFIGURATION (Card 1 của Tab 4)
- * Bao gồm:
- * - 3 trường nhập số xếp theo hàng ngang: Target UPH (p/h), Target Cycle Time (sec), Warning Tolerance (%)
- * - Cơ chế tự động tính liên động giữa Target UPH và Target Cycle Time (3600 / UPH)
- * - Nút viên thuốc (Pill Button) "Enable UPH Monitoring" ở góc trái
- * - Nút "Save UPH Config" ở góc phải
  */
 export default function UphTaktTimeCard({
   uphConfig = {},
@@ -15,132 +10,16 @@ export default function UphTaktTimeCard({
   isFoxconn = false
 }) {
   const { t } = useTranslation('machine');
-  const [formState, setFormState] = useState({
-    targetUph: uphConfig.targetUph ?? 120,
-    targetCycleTime: uphConfig.targetCycleTime ?? 30.0,
-    warningTolerance: uphConfig.warningTolerance ?? 5.0,
-    enableUphMonitoring: uphConfig.enableUphMonitoring ?? true
-  });
-
-  const [errors, setErrors] = useState({});
-
-  // Cập nhật khi prop từ bên ngoài thay đổi
-  useEffect(() => {
-    setFormState({
-      targetUph: uphConfig.targetUph ?? 120,
-      targetCycleTime: uphConfig.targetCycleTime ?? 30.0,
-      warningTolerance: uphConfig.warningTolerance ?? 5.0,
-      enableUphMonitoring: uphConfig.enableUphMonitoring ?? true
-    });
-  }, [uphConfig]);
-
-  // Xử lý khi thay đổi Target UPH: tự động tính lại Target Cycle Time (3600 / UPH)
-  const handleUphChange = (e) => {
-    const rawVal = e.target.value;
-    if (rawVal === '') {
-      setFormState(prev => ({ ...prev, targetUph: '', targetCycleTime: '' }));
-      return;
-    }
-
-    const uphNum = parseFloat(rawVal);
-    if (!isNaN(uphNum) && uphNum > 0) {
-      const calculatedCycleTime = parseFloat((3600 / uphNum).toFixed(2));
-      setFormState(prev => ({
-        ...prev,
-        targetUph: uphNum,
-        targetCycleTime: calculatedCycleTime
-      }));
-      if (errors.targetUph) {
-        setErrors(prev => ({ ...prev, targetUph: undefined }));
-      }
-    } else {
-      setFormState(prev => ({ ...prev, targetUph: rawVal }));
-    }
-  };
-
-  // Xử lý khi thay đổi Target Cycle Time: tự động tính ngược lại Target UPH (3600 / Cycle Time)
-  const handleCycleTimeChange = (e) => {
-    const rawVal = e.target.value;
-    if (rawVal === '') {
-      setFormState(prev => ({ ...prev, targetCycleTime: '', targetUph: '' }));
-      return;
-    }
-
-    const ctNum = parseFloat(rawVal);
-    if (!isNaN(ctNum) && ctNum > 0) {
-      const calculatedUph = Math.round(3600 / ctNum);
-      setFormState(prev => ({
-        ...prev,
-        targetCycleTime: ctNum,
-        targetUph: calculatedUph
-      }));
-      if (errors.targetCycleTime) {
-        setErrors(prev => ({ ...prev, targetCycleTime: undefined }));
-      }
-    } else {
-      setFormState(prev => ({ ...prev, targetCycleTime: rawVal }));
-    }
-  };
-
-  // Xử lý thay đổi Warning Tolerance (%)
-  const handleToleranceChange = (e) => {
-    const rawVal = e.target.value;
-    if (rawVal === '') {
-      setFormState(prev => ({ ...prev, warningTolerance: '' }));
-      return;
-    }
-
-    const tolNum = parseFloat(rawVal);
-    setFormState(prev => ({
-      ...prev,
-      warningTolerance: isNaN(tolNum) ? rawVal : tolNum
-    }));
-    if (errors.warningTolerance) {
-      setErrors(prev => ({ ...prev, warningTolerance: undefined }));
-    }
-  };
-
-  // Bật / Tắt nút hình viên thuốc Enable UPH Monitoring
-  const handleToggleMonitoring = () => {
-    setFormState(prev => ({
-      ...prev,
-      enableUphMonitoring: !prev.enableUphMonitoring
-    }));
-  };
-
-  // Kiểm tra tính hợp lệ và gọi onSave
-  const handleSave = () => {
-    const errs = {};
-    const uphNum = parseFloat(formState.targetUph);
-    const ctNum = parseFloat(formState.targetCycleTime);
-    const tolNum = parseFloat(formState.warningTolerance);
-
-    if (isNaN(uphNum) || uphNum <= 0) {
-      errs.targetUph = t('modals.form.uphConfig.errUphPositive');
-    }
-    if (isNaN(ctNum) || ctNum <= 0) {
-      errs.targetCycleTime = t('modals.form.uphConfig.errCyclePositive');
-    }
-    if (isNaN(tolNum) || tolNum < 0 || tolNum > 100) {
-      errs.warningTolerance = t('modals.form.uphConfig.errToleranceRange');
-    }
-
-    if (Object.keys(errs).length > 0) {
-      setErrors(errs);
-      return;
-    }
-
-    if (onSave) {
-      onSave({
-        targetUph: uphNum,
-        targetCycleTime: ctNum,
-        warningTolerance: tolNum,
-        enableUphMonitoring: Boolean(formState.enableUphMonitoring)
-      });
-    }
-  };
-
-  const isEnabled = Boolean(formState.enableUphMonitoring);
+  const {
+    formState,
+    errors,
+    isEnabled,
+    handleUphChange,
+    handleCycleTimeChange,
+    handleToleranceChange,
+    handleToggleMonitoring,
+    handleSave
+  } = useUphTaktTimeForm({ uphConfig, onSave, t });
 
   return (
     <div

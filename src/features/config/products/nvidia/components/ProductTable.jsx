@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import useTheme from '../../../../hooks/useTheme';
+import useTheme from '../../../../../hooks/useTheme';
 import ProductColumnFilterPopover from './ProductColumnFilterPopover';
 
 export default function ProductTable({

@@ -1,14 +1,12 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
 import {
   FACTORY_OPTIONS,
   FLOOR_OPTIONS,
   PRODUCT_OPTIONS,
-  GROUP_OPTIONS,
-  DEFAULT_RACK_FORM_VALUES,
-  IP_REGEX
+  GROUP_OPTIONS
 } from '../../constants/rackConfigConstants';
+import useRackFormModal from '../../hooks/useRackFormModal';
 
 export default function RackFormModal({
   isOpen,
@@ -22,69 +20,15 @@ export default function RackFormModal({
   const isFoxconn = brand === 'foxconn';
   const isEdit = mode === 'edit';
 
-  const [formData, setFormData] = useState(DEFAULT_RACK_FORM_VALUES);
-  const [errors, setErrors] = useState({});
-
-  useEffect(() => {
-    if (isOpen) {
-      if (isEdit && initialData) {
-        setFormData({
-          id: initialData.id,
-          factory: initialData.factory || FACTORY_OPTIONS[0],
-          floor: initialData.floor || FLOOR_OPTIONS[0],
-          room: initialData.room || '',
-          product: initialData.product || PRODUCT_OPTIONS[0],
-          group: initialData.group || GROUP_OPTIONS[0],
-          rack: initialData.rack || '',
-          slot_number: initialData.slot_number || 1,
-          slot_name: initialData.slot_name || '',
-          ip_address: initialData.ip_address || ''
-        });
-      } else {
-        setFormData(DEFAULT_RACK_FORM_VALUES);
-      }
-      setErrors({});
-    }
-  }, [isOpen, isEdit, initialData]);
+  const { formData, errors, handleChange, handleSubmit } = useRackFormModal({
+    isOpen,
+    isEdit,
+    initialData,
+    onSubmit,
+    t
+  });
 
   if (!isOpen) return null;
-
-  const handleChange = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: null }));
-    }
-  };
-
-  const validate = () => {
-    const newErrors = {};
-
-    if (!formData.factory?.trim()) newErrors.factory = t('config.modal.validation.factory');
-    if (!formData.floor?.trim()) newErrors.floor = t('config.modal.validation.floor');
-    if (!formData.room?.trim()) newErrors.room = t('config.modal.validation.room');
-    if (!formData.product?.trim()) newErrors.product = t('config.modal.validation.product');
-    if (!formData.group?.trim()) newErrors.group = t('config.modal.validation.group');
-    if (!formData.rack?.trim()) newErrors.rack = t('config.modal.validation.rack');
-    if (!formData.slot_number || Number(formData.slot_number) < 1) {
-      newErrors.slot_number = t('config.modal.validation.slotNumber');
-    }
-    if (!formData.slot_name?.trim()) newErrors.slot_name = t('config.modal.validation.slotName');
-    if (!formData.ip_address?.trim()) {
-      newErrors.ip_address = t('config.modal.validation.ipRequired');
-    } else if (!IP_REGEX.test(formData.ip_address.trim())) {
-      newErrors.ip_address = t('config.modal.validation.ipInvalid');
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!validate()) return;
-
-    onSubmit(formData);
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs transition-opacity animate-fade-in overflow-y-auto">

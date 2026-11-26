@@ -1,14 +1,11 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import AuditLogsTable from './AuditLogsTable';
 import AuditLogDiffModal from './AuditLogDiffModal';
 import AuditLogsExplanation from './AuditLogsExplanation';
-import { DEFAULT_MACHINE_AUDIT_LOGS } from '../../constants/formModalConstants';
+import useHistoryRestoreTab from './useHistoryRestoreTab';
 
 /**
  * Tab 7: History & Restore (Nhật Ký Kiểm Toán Thay Đổi & Hoàn Tác Cấu Hình)
- * Quản lý danh sách logs, bộ lọc tìm kiếm, làm mới dữ liệu (Refresh),
- * xem so sánh phiên bản (Diff Viewer) và hoàn tác cấu hình (Rollback).
  */
 export default function MachineHistoryRestoreTab({
   formData = {},
@@ -16,119 +13,22 @@ export default function MachineHistoryRestoreTab({
   isFoxconn = false
 }) {
   const { t } = useTranslation('machine');
-
-  // Lấy danh sách audit logs từ formData hoặc fallback mặc định
-  const auditLogs = Array.isArray(formData.auditLogs) && formData.auditLogs.length > 0
-    ? formData.auditLogs
-    : DEFAULT_MACHINE_AUDIT_LOGS;
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [selectedDiffLog, setSelectedDiffLog] = useState(null);
-  const [confirmRollbackLog, setConfirmRollbackLog] = useState(null);
-  const [feedbackToast, setFeedbackToast] = useState(null);
-
-  // Hiển thị toast thông báo phản hồi nhanh
-  const showToast = (message, type = 'success') => {
-    setFeedbackToast({ message, type });
-    setTimeout(() => {
-      setFeedbackToast(null);
-    }, 3500);
-  };
-
-  // Nút Refresh trên cùng của bảng
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-      showToast(t('modals.form.historyRestore.toastRefresh'));
-    }, 400);
-  };
-
-  // Mở modal xem Diff Before vs After
-  const handleViewDiff = (logItem) => {
-    setSelectedDiffLog(logItem);
-  };
-
-  // Yêu cầu xác nhận Rollback
-  const handlePromptRollback = (logItem) => {
-    setConfirmRollbackLog(logItem);
-  };
-
-  // Thực thi Rollback an toàn
-  const handleExecuteRollback = () => {
-    if (!confirmRollbackLog) return;
-
-    const targetLog = confirmRollbackLog;
-    const now = new Date();
-    const formattedTimestamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-
-    // Tạo bản ghi log mới ghi nhận hành động Rollback
-    const newAuditRecord = {
-      id: Date.now(),
-      timestamp: formattedTimestamp,
-      operatorId: 'V99999',
-      operatorName: 'System Admin',
-      action: 'ROLLBACK',
-      targetTable: targetLog.targetTable,
-      description: t('modals.form.historyRestore.rollbackDescription', {
-        id: targetLog.id,
-        opId: targetLog.operatorId,
-        opName: targetLog.operatorName
-      }),
-      diff: {
-        before: targetLog.diff?.after || null,
-        after: targetLog.diff?.before || null
-      }
-    };
-
-    const updatedLogs = [newAuditRecord, ...auditLogs];
-
-    if (onChange) {
-      onChange('auditLogs', updatedLogs);
-
-      // Nếu có dữ liệu diff.before, tiến hành khôi phục các trường tương ứng trong formData
-      if (targetLog.diff?.before) {
-        const beforeData = targetLog.diff.before;
-        if (targetLog.targetTable === 'machine_config') {
-          Object.keys(beforeData).forEach((key) => {
-            onChange(key, beforeData[key]);
-          });
-        } else if (targetLog.targetTable === 'uph_config') {
-          onChange('uphConfig', {
-            ...(formData.uphConfig || {}),
-            ...beforeData
-          });
-        }
-      }
-    }
-
-    setConfirmRollbackLog(null);
-    showToast(t('modals.form.historyRestore.toastRollbackSuccess', { id: targetLog.id }));
-  };
-
-  // Lọc danh sách log theo searchQuery
-  const filteredLogs = auditLogs.filter((item) => {
-    if (!searchQuery.trim()) return true;
-    const query = searchQuery.toLowerCase().trim();
-    const matchId = String(item.id).toLowerCase().includes(query);
-    const matchTime = (item.timestamp || '').toLowerCase().includes(query);
-    const matchOpId = (item.operatorId || '').toLowerCase().includes(query);
-    const matchOpName = (item.operatorName || '').toLowerCase().includes(query);
-    const matchAction = (item.action || '').toLowerCase().includes(query);
-    const matchTable = (item.targetTable || '').toLowerCase().includes(query);
-    const matchDesc = (item.description || '').toLowerCase().includes(query);
-
-    return (
-      matchId ||
-      matchTime ||
-      matchOpId ||
-      matchOpName ||
-      matchAction ||
-      matchTable ||
-      matchDesc
-    );
-  });
+  const {
+    filteredLogs,
+    searchQuery,
+    setSearchQuery,
+    isRefreshing,
+    selectedDiffLog,
+    confirmRollbackLog,
+    feedbackToast,
+    dismissToast,
+    handleRefresh,
+    handleViewDiff,
+    handleCloseDiff,
+    handlePromptRollback,
+    handleCancelRollback,
+    handleExecuteRollback
+  } = useHistoryRestoreTab({ formData, onChange, t });
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar my-2 space-y-3 pr-1 pb-10">
@@ -153,7 +53,7 @@ export default function MachineHistoryRestoreTab({
           </span>
           <button
             type="button"
-            onClick={() => setFeedbackToast(null)}
+            onClick={dismissToast}
             className="text-xs opacity-60 hover:opacity-100 cursor-pointer"
           >
             ✕
@@ -181,7 +81,7 @@ export default function MachineHistoryRestoreTab({
         logItem={selectedDiffLog}
         isOpen={Boolean(selectedDiffLog)}
         isFoxconn={isFoxconn}
-        onClose={() => setSelectedDiffLog(null)}
+        onClose={handleCloseDiff}
         onRollback={handlePromptRollback}
       />
 
@@ -222,7 +122,7 @@ export default function MachineHistoryRestoreTab({
             <div className="flex items-center justify-end gap-2.5">
               <button
                 type="button"
-                onClick={() => setConfirmRollbackLog(null)}
+                onClick={handleCancelRollback}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                   isFoxconn
                     ? 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'

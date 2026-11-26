@@ -15,7 +15,7 @@ const AutomationLineControlPage = lazy(() => import('../features/config/automati
 const StationLayoutControlPage = lazy(() => import('../features/config/station-layout/StationLayoutControlPage'));
 const UnlockCarrierPage = lazy(() => import('../features/config/carrier/components/unlock_carrier/UnlockCarrierPage'));
 const AutolineOperationsPage = lazy(() => import('../features/config/autoline_operations/AutolineOperationsPage'));
-const ProductNvidiaPage = lazy(() => import('../features/products/nvidia/ProductNvidiaPage'));
+const ProductNvidiaPage = lazy(() => import('../features/config/products/nvidia/ProductNvidiaPage'));
 const MesErrorCodeListPage = lazy(() => import('../features/config/mes_error_code/MesErrorCodeListPage'));
 
 // API MANAGEMENT routes

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import useTheme from '../../../../hooks/useTheme';
+import useTheme from '../../../../../hooks/useTheme';
 
 export default function ProductColumnFilterPopover({
   title,
