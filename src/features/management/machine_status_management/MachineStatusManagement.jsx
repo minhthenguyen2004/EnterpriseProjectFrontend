@@ -14,6 +14,7 @@ export default function MachineStatusManagement() {
     machines,
     allMachinesCount,
     filters,
+    productTypeOptions,
     activeFilterCount,
     updateFilters,
     resetFilters,
@@ -50,6 +51,7 @@ export default function MachineStatusManagement() {
         isOpen={isDrawerOpen}
         onClose={() => setIsDrawerOpen(false)}
         filters={filters}
+        productTypeOptions={productTypeOptions}
         onApplyFilters={updateFilters}
         onResetFilters={resetFilters}
         activeCount={activeFilterCount}

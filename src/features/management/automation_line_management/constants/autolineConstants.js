@@ -68,7 +68,7 @@ export const STATUS_CONFIG = {
     },
   },
   [MACHINE_STATUS.ERROR]: {
-    label: { vi: 'BÁO LỖI', en: 'ALARM / ERROR', zh: '报警 / 故障' },
+    label: { vi: 'ERROR', en: 'ERROR', zh: 'ERROR' },
     code: 'ERROR',
     colorHex: '#EF4444',
     light: {

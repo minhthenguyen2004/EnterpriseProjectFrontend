@@ -20,6 +20,11 @@ export default function useAoiDataTab({ aoiData = [], onSelectAoiItem }) {
   const [selectedItem, setSelectedItem] = useState(() => aoiData[0] || null);
 
   useEffect(() => {
+    setFilterMode('all');
+    setSelectedStepFilter('');
+  }, [aoiData]);
+
+  useEffect(() => {
     if (filteredData.length > 0) {
       if (!selectedItem || !filteredData.some((d) => d.id === selectedItem.id)) {
         setSelectedItem(filteredData[0]);

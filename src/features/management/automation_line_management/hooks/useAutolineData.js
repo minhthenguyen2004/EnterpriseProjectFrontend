@@ -1,84 +1,189 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { getAutolineData, LINES, PRODUCT_TYPES } from '../data/autolineMockData';
+import {
+  getAutolineFilters,
+  getAutolineOverview,
+} from '../services/autolineApi';
 
-const DEFAULT_FILTER = {
-  enableDateTime: true,
-  startDate: '2026-10-24T08:00',
-  endDate: '2026-10-24T16:00',
-  lineId: 'line_01',
-  productTypeId: 'all',
-  productName: '',
+const EMPTY_DATA = {
+  kpi: {
+    input: { value: 0, target: 0, unit: 'pcs', diff: '' },
+    output: { value: 0, target: 0, unit: 'pcs', ngCount: 0 },
+    yieldRate: { value: 0, target: 98.5, unit: '%', status: 'success' },
+    uph: { value: 0, target: 120, unit: 'pcs/h', diff: '' },
+    cycleTime: { value: 0, standard: 30, unit: 's', diff: '' },
+    performance: { value: 0, target: 90, unit: '%', status: 'success' },
+  },
+  machines: [],
+  topErrors: [],
+  hourlyTrend: [],
+  runtimeOverview: {
+    totalHours: 0,
+    runPct: 0,
+    idlePct: 0,
+    stopPct: 0,
+    errorPct: 0,
+    runHours: '0h',
+    idleHours: '0h',
+    stopHours: '0h',
+    errorHours: '0h',
+    machineDetails: [],
+  },
+};
+
+const getDefaultDates = () => {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const toLocalIso = (d) =>
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const start = new Date(now.getTime() - 8 * 3600 * 1000);
+  return {
+    startDate: toLocalIso(start),
+    endDate: toLocalIso(now),
+  };
+};
+
+const createInitialFilter = () => {
+  const { startDate, endDate } = getDefaultDates();
+  return {
+    enableDateTime: false,
+    startDate,
+    endDate,
+    lineId: '',
+    productTypeId: 'all',
+    productName: '',
+  };
 };
 
 export function useAutolineData() {
   const { t } = useTranslation('autoline');
-  const [filter, setFilter] = useState(DEFAULT_FILTER);
+  const [filter, setFilter] = useState(createInitialFilter);
+  const [filterOptions, setFilterOptions] = useState({
+    lines: [],
+    productTypes: [{ id: 'all', name: 'All Product Types' }],
+    productSuggestions: [],
+  });
+  const [defaultLineId, setDefaultLineId] = useState('');
+  const [data, setData] = useState(EMPTY_DATA);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
   const [isAutoRefresh, setIsAutoRefresh] = useState(true);
-  const [refreshInterval, setRefreshInterval] = useState(30); // Giây
+  const [refreshInterval, setRefreshInterval] = useState(30);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(() => new Date());
   const [selectedMachine, setSelectedMachine] = useState(null);
 
-  // Lấy dữ liệu theo filter hiện tại
-  const [data, setData] = useState(() => getAutolineData(DEFAULT_FILTER));
+  const overviewAbortRef = useRef(null);
+
+  // Load dynamic filter options once on mount
+  useEffect(() => {
+    const controller = new AbortController();
+    getAutolineFilters({ signal: controller.signal })
+      .then((opts) => {
+        setFilterOptions(opts);
+        const firstLine = opts?.lines?.[0]?.id || '';
+        setDefaultLineId(firstLine);
+        setFilter((prev) => (prev.lineId ? prev : { ...prev, lineId: firstLine }));
+      })
+      .catch((err) => {
+        if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+          console.error('Failed to load autoline filters:', err);
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  const fetchOverview = useCallback(async (currentFilter, { silent = false } = {}) => {
+    if (overviewAbortRef.current) {
+      overviewAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    overviewAbortRef.current = controller;
+
+    if (silent) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
+    setError(null);
+
+    try {
+      const params = {
+        lineName: currentFilter.lineId || undefined,
+        productType: currentFilter.productTypeId || 'all',
+        productName: currentFilter.productName?.trim() || undefined,
+        startDate: currentFilter.enableDateTime ? currentFilter.startDate : undefined,
+        endDate: currentFilter.enableDateTime ? currentFilter.endDate : undefined,
+      };
+      const overview = await getAutolineOverview(params, { signal: controller.signal });
+      if (overview) {
+        setData(overview);
+        setLastUpdated(new Date());
+      }
+    } catch (err) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        return;
+      }
+      setError(err?.response?.data?.message || err?.message || 'Không thể tải dữ liệu dây chuyền.');
+    } finally {
+      if (overviewAbortRef.current === controller) {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    }
+  }, []);
 
   const refreshData = useCallback(() => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      setData(getAutolineData(filter));
-      setLastUpdated(new Date());
-      setIsRefreshing(false);
-    }, 300);
-  }, [filter]);
+    fetchOverview(filter, { silent: true });
+  }, [fetchOverview, filter]);
 
-  // Cập nhật khi filter thay đổi
   useEffect(() => {
-    refreshData();
-  }, [refreshData]);
+    fetchOverview(filter);
+    return () => {
+      if (overviewAbortRef.current) {
+        overviewAbortRef.current.abort();
+      }
+    };
+  }, [fetchOverview, filter]);
 
   // Auto-refresh timer
   useEffect(() => {
     if (!isAutoRefresh || refreshInterval <= 0) return;
 
     const timer = setInterval(() => {
-      setData(getAutolineData(filter));
-      setLastUpdated(new Date());
+      fetchOverview(filter, { silent: true });
     }, refreshInterval * 1000);
 
     return () => clearInterval(timer);
-  }, [isAutoRefresh, refreshInterval, filter]);
+  }, [isAutoRefresh, refreshInterval, filter, fetchOverview]);
 
-  // Đếm số lượng tiêu chí lọc đang được áp dụng khác mặc định
   const activeFilterCount = useMemo(() => {
     let count = 0;
-    if (filter.lineId !== 'line_01') count++;
-    if (filter.productTypeId !== 'all') count++;
+    if (filter.lineId && defaultLineId && filter.lineId !== defaultLineId) count++;
+    if (filter.productTypeId && filter.productTypeId !== 'all') count++;
     if (filter.productName && filter.productName.trim() !== '') count++;
     if (filter.enableDateTime) count++;
     return count;
-  }, [filter]);
+  }, [filter, defaultLineId]);
 
-  // Danh sách tags đang lọc để hiển thị thanh ActiveFilterChipsBar
   const activeChips = useMemo(() => {
     const chips = [];
-    const currentLine = LINES.find((l) => l.id === filter.lineId);
-    if (currentLine) {
+    const currentLine = filterOptions.lines?.find((l) => l.id === filter.lineId);
+    if (currentLine || filter.lineId) {
       chips.push({
         key: 'lineId',
-        label: `${t('management.activeChips.linePrefix')} ${currentLine.name.split(' - ')[0]}`,
+        label: `${t('management.activeChips.linePrefix')} ${currentLine ? currentLine.name : filter.lineId}`,
       });
     }
 
-    if (filter.productTypeId !== 'all') {
-      const currentType = PRODUCT_TYPES.find((t) => t.id === filter.productTypeId);
-      if (currentType) {
-        chips.push({
-          key: 'productTypeId',
-          label: `${t('management.activeChips.typePrefix')} ${currentType.name}`,
-        });
-      }
+    if (filter.productTypeId && filter.productTypeId !== 'all') {
+      const currentType = filterOptions.productTypes?.find((pt) => pt.id === filter.productTypeId);
+      chips.push({
+        key: 'productTypeId',
+        label: `${t('management.activeChips.typePrefix')} ${currentType ? currentType.name : filter.productTypeId}`,
+      });
     }
 
     if (filter.productName && filter.productName.trim() !== '') {
@@ -98,27 +203,33 @@ export function useAutolineData() {
     }
 
     return chips;
-  }, [filter, t]);
+  }, [filter, filterOptions, t]);
 
   const removeFilterKey = useCallback((key) => {
     setFilter((prev) => {
       const next = { ...prev };
-      if (key === 'lineId') next.lineId = 'line_01';
+      if (key === 'lineId') next.lineId = defaultLineId;
       if (key === 'productTypeId') next.productTypeId = 'all';
       if (key === 'productName') next.productName = '';
       if (key === 'dateTime') next.enableDateTime = false;
       return next;
     });
-  }, []);
+  }, [defaultLineId]);
 
   const resetFilter = useCallback(() => {
-    setFilter(DEFAULT_FILTER);
-  }, []);
+    setFilter({
+      ...createInitialFilter(),
+      lineId: defaultLineId,
+    });
+  }, [defaultLineId]);
 
   return {
     filter,
     setFilter,
+    filterOptions,
     data,
+    isLoading,
+    error,
     isFilterDrawerOpen,
     setIsFilterDrawerOpen,
     isAutoRefresh,

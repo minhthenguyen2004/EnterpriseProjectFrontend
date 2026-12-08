@@ -3,24 +3,27 @@ import { useTranslation } from 'react-i18next';
 import ValidationKeyInputCard from './ValidationKeyInputCard';
 import ValidationKeysTable from './ValidationKeysTable';
 import ValidationKeysExplanation from './ValidationKeysExplanation';
+import {
+  createValidationKey,
+  updateValidationKey,
+  toggleValidationKeyActive,
+  deleteValidationKey,
+} from '../../../../../services/machineConfigApi';
 
 /**
- * Tab 2: Validation Keys (Quản lý khóa xác thực cấp linh kiện)
- * Container điều phối state, validation và các thao tác CRUD cấp Keypart
+ * Tab 2: Validation Keys (Quản lý khóa xác thực cấp linh kiện - product_configs)
  */
 export default function MachineValidationKeysTab({
   formData = {},
   onChange,
+  onRefreshMachines,
   isFoxconn = false
 }) {
   const { t } = useTranslation('machine');
-  // Trích xuất mã Step ngắn gọn từ formData.step (vd: "ST01 - Solder Paste..." -> "ST01")
-  const defaultStepCode = (formData.step || 'ST01').split(' - ')[0].trim() || 'ST01';
-
-  // State danh sách các key validation
+  const machineId = formData?.id;
+  const defaultStepCode = String(formData.step || '1').split(' - ')[0].trim() || '1';
   const validationKeys = Array.isArray(formData.validationKeys) ? formData.validationKeys : [];
 
-  // State form nhập liệu thêm / sửa key
   const initialFormState = {
     keyName: '',
     displayName: '',
@@ -36,16 +39,18 @@ export default function MachineValidationKeysTab({
   const [editingId, setEditingId] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [feedbackToast, setFeedbackToast] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Hiển thị toast thông báo nhanh
   const showToast = (message, type = 'success') => {
     setFeedbackToast({ message, type });
     setTimeout(() => {
       setFeedbackToast(null);
-    }, 3000);
+    }, 3500);
   };
 
-  // Cập nhật giá trị trường form
+  const getApiErr = (err, fallback) =>
+    err?.response?.data?.message || err?.message || fallback;
+
   const handleFieldChange = (field, value) => {
     setKeyForm(prev => ({ ...prev, [field]: value }));
     if (formErrors[field]) {
@@ -53,73 +58,73 @@ export default function MachineValidationKeysTab({
     }
   };
 
-  // Hủy thao tác nhập / sửa
   const handleCancel = () => {
     setKeyForm(initialFormState);
     setEditingId(null);
     setFormErrors({});
   };
 
-  // Kiểm tra tính hợp lệ trước khi lưu
   const validateForm = () => {
     const errors = {};
     const trimmedKeyName = keyForm.keyName?.trim().toUpperCase();
 
     if (!trimmedKeyName) {
       errors.keyName = t('modals.form.validationKeys.errKeyRequired');
-    } else if (!/^[A-Z0-9_]+$/.test(trimmedKeyName)) {
-      errors.keyName = t('modals.form.validationKeys.errKeyInvalid');
-    } else {
-      // Kiểm tra trùng lặp
-      const isDuplicate = validationKeys.some(
-        item => item.id !== editingId && item.keyName.toUpperCase() === trimmedKeyName
-      );
-      if (isDuplicate) {
-        errors.keyName = t('modals.form.validationKeys.errKeyDuplicate', { name: trimmedKeyName });
-      }
     }
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
-  // Lưu key config (Thêm mới hoặc Cập nhật)
-  const handleSaveKey = (e) => {
+  const handleSaveKey = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm() || isSaving) return;
 
-    const formattedKey = {
+    const payload = {
       ...keyForm,
       keyName: keyForm.keyName.trim().toUpperCase(),
       displayName: keyForm.displayName?.trim() || keyForm.keyName.trim().toUpperCase(),
       step: defaultStepCode
     };
 
-    let updatedKeys;
-    if (editingId) {
-      // Đang sửa
-      updatedKeys = validationKeys.map(item =>
-        item.id === editingId ? { ...item, ...formattedKey } : item
-      );
-      showToast(t('modals.form.validationKeys.toastUpdate', { name: formattedKey.keyName }));
-    } else {
-      // Thêm mới
-      const newItem = {
-        id: Date.now(),
-        ...formattedKey
-      };
-      updatedKeys = [...validationKeys, newItem];
-      showToast(t('modals.form.validationKeys.toastAdd', { name: formattedKey.keyName }));
+    if (!machineId) {
+      let updatedKeys;
+      if (editingId) {
+        updatedKeys = validationKeys.map(item =>
+          item.id === editingId ? { ...item, ...payload } : item
+        );
+        showToast(t('modals.form.validationKeys.toastUpdate', { name: payload.keyName }));
+      } else {
+        updatedKeys = [...validationKeys, { id: Date.now(), ...payload }];
+        showToast(t('modals.form.validationKeys.toastAdd', { name: payload.keyName }));
+      }
+      onChange?.('validationKeys', updatedKeys);
+      handleCancel();
+      return;
     }
 
-    if (onChange) {
-      onChange('validationKeys', updatedKeys);
+    setIsSaving(true);
+    try {
+      let updatedKeys;
+      if (editingId) {
+        const saved = await updateValidationKey(machineId, editingId, payload);
+        updatedKeys = validationKeys.map(item => (item.id === editingId ? saved : item));
+        showToast(t('modals.form.validationKeys.toastUpdate', { name: payload.keyName }));
+      } else {
+        const saved = await createValidationKey(machineId, payload);
+        updatedKeys = [...validationKeys, saved];
+        showToast(t('modals.form.validationKeys.toastAdd', { name: payload.keyName }));
+      }
+      onChange?.('validationKeys', updatedKeys);
+      onRefreshMachines?.();
+      handleCancel();
+    } catch (err) {
+      showToast(getApiErr(err, 'Không thể lưu Validation Key.'), 'error');
+    } finally {
+      setIsSaving(false);
     }
-
-    handleCancel();
   };
 
-  // Nạp dữ liệu vào form khi bấm Sửa
   const handleEditClick = (item) => {
     setEditingId(item.id);
     setKeyForm({
@@ -135,43 +140,69 @@ export default function MachineValidationKeysTab({
     setFormErrors({});
   };
 
-  // Xóa key khỏi bảng
-  const handleDeleteClick = (item) => {
-    if (window.confirm(t('modals.form.validationKeys.confirmDelete', { name: item.keyName }))) {
+  const handleDeleteClick = async (item) => {
+    if (!window.confirm(t('modals.form.validationKeys.confirmDelete', { name: item.keyName }))) {
+      return;
+    }
+
+    if (!machineId) {
       const updatedKeys = validationKeys.filter(k => k.id !== item.id);
-      if (onChange) {
-        onChange('validationKeys', updatedKeys);
-      }
-      if (editingId === item.id) {
-        handleCancel();
-      }
+      onChange?.('validationKeys', updatedKeys);
+      if (editingId === item.id) handleCancel();
       showToast(t('modals.form.validationKeys.toastDelete', { name: item.keyName }), 'info');
+      return;
+    }
+
+    try {
+      await deleteValidationKey(machineId, item.id);
+      const updatedKeys = validationKeys.filter(k => k.id !== item.id);
+      onChange?.('validationKeys', updatedKeys);
+      onRefreshMachines?.();
+      if (editingId === item.id) handleCancel();
+      showToast(t('modals.form.validationKeys.toastDelete', { name: item.keyName }), 'info');
+    } catch (err) {
+      showToast(getApiErr(err, 'Không thể xóa Validation Key.'), 'error');
     }
   };
 
-  // Bật/tắt trạng thái Active trực tiếp trên bảng
-  const handleToggleStatus = (id) => {
-    const updatedKeys = validationKeys.map(item =>
-      item.id === id ? { ...item, isActive: !item.isActive } : item
-    );
-    if (onChange) {
-      onChange('validationKeys', updatedKeys);
+  const handleToggleStatus = async (id) => {
+    if (!machineId) {
+      const updatedKeys = validationKeys.map(item =>
+        item.id === id ? { ...item, isActive: !item.isActive } : item
+      );
+      onChange?.('validationKeys', updatedKeys);
+      return;
+    }
+
+    try {
+      const updated = await toggleValidationKeyActive(machineId, id);
+      const updatedKeys = validationKeys.map(item => (item.id === id ? updated : item));
+      onChange?.('validationKeys', updatedKeys);
+    } catch (err) {
+      showToast(getApiErr(err, 'Không thể cập nhật trạng thái Active.'), 'error');
     }
   };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar my-2 space-y-3 pr-1 pb-10">
-      {/* Toast thông báo phản hồi nhanh */}
       {feedbackToast && (
         <div
           className={`px-3.5 py-2 rounded-xl text-xs font-bold border shadow-md flex items-center justify-between gap-3 animate-fade-in ${
-            feedbackToast.type === 'info'
-              ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-700'
+            feedbackToast.type === 'error'
+              ? isFoxconn
+                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                : 'bg-rose-950/80 text-rose-200 border-rose-700'
+              : feedbackToast.type === 'info'
+              ? isFoxconn
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-amber-950/80 text-amber-200 border-amber-700'
+              : isFoxconn
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-emerald-950/80 text-emerald-200 border-emerald-700'
           }`}
         >
           <div className="flex items-center gap-2">
-            <span>{feedbackToast.type === 'info' ? 'ℹ️' : '✅'}</span>
+            <span>{feedbackToast.type === 'error' ? '⚠️' : feedbackToast.type === 'info' ? 'ℹ️' : '✅'}</span>
             <span>{feedbackToast.message}</span>
           </div>
           <button
@@ -184,7 +215,6 @@ export default function MachineValidationKeysTab({
         </div>
       )}
 
-      {/* 1. Khung Thêm / Sửa Key Config */}
       <ValidationKeyInputCard
         keyForm={keyForm}
         formErrors={formErrors}
@@ -196,7 +226,6 @@ export default function MachineValidationKeysTab({
         onSave={handleSaveKey}
       />
 
-      {/* 2. Bảng Danh Sách Khóa Xác Thực */}
       <ValidationKeysTable
         validationKeys={validationKeys}
         editingId={editingId}
@@ -207,7 +236,6 @@ export default function MachineValidationKeysTab({
         onToggleStatus={handleToggleStatus}
       />
 
-      {/* 3. Khung Giải Nghĩa Logic Cờ Keypart */}
       <ValidationKeysExplanation isFoxconn={isFoxconn} />
     </div>
   );

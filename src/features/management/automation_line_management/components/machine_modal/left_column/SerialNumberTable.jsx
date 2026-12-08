@@ -48,13 +48,28 @@ export default function SerialNumberTable({
               {t('management.machineModal.snTableTitle')}
             </h4>
           </div>
-          <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-              isFoxconn ? 'bg-slate-200 text-slate-700' : 'bg-zinc-800 text-zinc-300'
-            }`}
-          >
-            {filteredList.length} / {serialNumbers.length}
-          </span>
+          <div className="flex items-center gap-1.5">
+            {selectedSerial && (
+              <button
+                type="button"
+                onClick={() => onSelectSerial && onSelectSerial(null)}
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer transition-colors ${
+                  isFoxconn
+                    ? 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                    : 'bg-[#76B900]/15 text-[#76B900] border-[#76B900]/40 hover:bg-[#76B900]/25'
+                }`}
+              >
+                ✕ Bỏ lọc SN
+              </button>
+            )}
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                isFoxconn ? 'bg-slate-200 text-slate-700' : 'bg-zinc-800 text-zinc-300'
+              }`}
+            >
+              {filteredList.length} / {serialNumbers.length}
+            </span>
+          </div>
         </div>
 
         {/* Ô text input tìm kiếm serial number */}
@@ -124,8 +139,12 @@ export default function SerialNumberTable({
               </tr>
             ) : (
               filteredList.map((item, idx) => {
-                const isSelected = selectedSerial?.serialNumber === item.serialNumber;
-                const isFail = item.result === 'FAIL';
+                const isSelected =
+                  selectedSerial &&
+                  (selectedSerial.id != null
+                    ? selectedSerial.id === item.id
+                    : selectedSerial.serialNumber === item.serialNumber);
+                const isFail = item.result === 'FAIL' || item.result === 'NG' || item.result === 'ERROR';
 
                 return (
                   <tr

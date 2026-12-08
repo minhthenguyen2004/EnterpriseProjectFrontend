@@ -30,7 +30,9 @@ export default function UphTaktTimeCard({
       }`}
     >
       {/* Tiêu đề Khung cấu hình */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-200/80 dark:border-zinc-800">
+      <div className={`flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b ${
+        isFoxconn ? 'border-slate-200/80' : 'border-zinc-800'
+      }`}>
         <div className="flex items-center gap-2">
           <span className="text-lg">⏱️</span>
           <h3
@@ -78,7 +80,7 @@ export default function UphTaktTimeCard({
                   ? 'border-rose-500 bg-rose-50/40 text-rose-700'
                   : isFoxconn
                   ? 'border-slate-200 bg-slate-50 text-blue-700 hover:bg-slate-100/80'
-                  : 'border-zinc-800 bg-zinc-900 placeholder:text-zinc-500 hover:bg-zinc-850'
+                  : 'border-zinc-800 bg-zinc-900 text-[#76B900] placeholder:text-zinc-500 hover:bg-zinc-800/80'
               }`}
             />
             <span
@@ -201,7 +203,9 @@ export default function UphTaktTimeCard({
       </div>
 
       {/* Hàng 2: Hàng điều khiển bên dưới 3 ô nhập */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-slate-200/80 dark:border-zinc-800">
+      <div className={`flex flex-wrap items-center justify-between gap-4 pt-4 border-t ${
+        isFoxconn ? 'border-slate-200/80' : 'border-zinc-800'
+      }`}>
         {/* Nút hình viên thuốc Enable UPH Monitoring nằm bên trái */}
         <button
           type="button"
@@ -221,7 +225,7 @@ export default function UphTaktTimeCard({
             className={`w-2.5 h-2.5 rounded-full transition-all ${
               isEnabled
                 ? 'bg-emerald-500 animate-pulse ring-2 ring-emerald-400/40'
-                : 'bg-slate-400 dark:bg-zinc-600'
+                : isFoxconn ? 'bg-slate-400' : 'bg-zinc-600'
             }`}
           />
           <span className="font-semibold text-[11px] opacity-80">

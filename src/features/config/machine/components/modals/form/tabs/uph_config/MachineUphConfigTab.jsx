@@ -3,14 +3,10 @@ import { useTranslation } from 'react-i18next';
 import UphTaktTimeCard from './UphTaktTimeCard';
 import UphExplanation from './UphExplanation';
 import { DEFAULT_UPH_CONFIG } from '../../constants/formModalConstants';
+import { saveUphConfig } from '../../../../../services/machineConfigApi';
 
 /**
- * Tab 4: UPH Config (Cấu hình định mức sản lượng & nhịp chuyền Takt Time)
- * Quản lý các thông số:
- * - Target UPH (p/h)
- * - Target Cycle Time (sec, 3600 / UPH)
- * - Warning Tolerance (%)
- * - Enable UPH Monitoring (Pill Button Toggle)
+ * Tab 4: UPH Config (Cấu hình định mức sản lượng & nhịp chuyền Takt Time - uph_configs)
  */
 export default function MachineUphConfigTab({
   formData = {},
@@ -18,9 +14,10 @@ export default function MachineUphConfigTab({
   isFoxconn = false
 }) {
   const { t } = useTranslation('machine');
+  const machineId = formData?.id;
   const [feedbackToast, setFeedbackToast] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Tổng hợp dữ liệu UPH từ formData hoặc fallback mặc định
   const currentUphConfig = {
     targetUph: formData.uphConfig?.targetUph ?? formData.targetUph ?? DEFAULT_UPH_CONFIG.targetUph,
     targetCycleTime: formData.uphConfig?.targetCycleTime ?? formData.targetCycleTime ?? DEFAULT_UPH_CONFIG.targetCycleTime,
@@ -28,50 +25,81 @@ export default function MachineUphConfigTab({
     enableUphMonitoring: formData.uphConfig?.enableUphMonitoring ?? formData.enableUphMonitoring ?? DEFAULT_UPH_CONFIG.enableUphMonitoring
   };
 
-  // Hiển thị toast thông báo phản hồi
   const showToast = (message, type = 'success') => {
     setFeedbackToast({ message, type });
     setTimeout(() => {
       setFeedbackToast(null);
-    }, 3000);
+    }, 3500);
   };
 
-  // Xử lý lưu cấu hình UPH
-  const handleSaveUph = (newUphConfig) => {
-    if (onChange) {
-      // Lưu toàn bộ object uphConfig vào form state
-      onChange('uphConfig', newUphConfig);
+  const syncUphToForm = (cfg) => {
+    if (!onChange) return;
+    onChange('uphConfig', cfg);
+    onChange('targetUph', cfg.targetUph);
+    onChange('targetCycleTime', cfg.targetCycleTime);
+    onChange('warningTolerance', cfg.warningTolerance);
+    onChange('enableUphMonitoring', cfg.enableUphMonitoring);
+  };
 
-      // Đồng bộ trực tiếp vào các trường top-level tương ứng của máy
-      onChange('targetUph', newUphConfig.targetUph);
-      onChange('targetCycleTime', newUphConfig.targetCycleTime);
-      onChange('warningTolerance', newUphConfig.warningTolerance);
-      onChange('enableUphMonitoring', newUphConfig.enableUphMonitoring);
+  const handleSaveUph = async (newUphConfig) => {
+    if (isSaving) return;
+
+    if (!machineId) {
+      syncUphToForm({ ...newUphConfig, _saved: true });
+      const monitoringStatus = newUphConfig.enableUphMonitoring
+        ? t('modals.form.uphConfig.statusOn')
+        : t('modals.form.uphConfig.statusOff');
+      showToast(
+        t('modals.form.uphConfig.toastSave', {
+          uph: newUphConfig.targetUph,
+          cycle: newUphConfig.targetCycleTime,
+          status: monitoringStatus
+        }),
+        'success'
+      );
+      return;
     }
 
-    const monitoringStatus = newUphConfig.enableUphMonitoring
-      ? t('modals.form.uphConfig.statusOn')
-      : t('modals.form.uphConfig.statusOff');
-    showToast(
-      t('modals.form.uphConfig.toastSave', {
-        uph: newUphConfig.targetUph,
-        cycle: newUphConfig.targetCycleTime,
-        status: monitoringStatus
-      }),
-      'success'
-    );
+    setIsSaving(true);
+    try {
+      const saved = await saveUphConfig(machineId, newUphConfig);
+      const normalized = {
+        targetUph: saved?.targetUph ?? newUphConfig.targetUph,
+        targetCycleTime: Number(saved?.targetCycleTime ?? newUphConfig.targetCycleTime),
+        warningTolerance: Number(saved?.warningTolerance ?? newUphConfig.warningTolerance),
+        enableUphMonitoring: saved?.enableUphMonitoring ?? newUphConfig.enableUphMonitoring,
+      };
+      syncUphToForm(normalized);
+
+      const monitoringStatus = normalized.enableUphMonitoring
+        ? t('modals.form.uphConfig.statusOn')
+        : t('modals.form.uphConfig.statusOff');
+      showToast(
+        t('modals.form.uphConfig.toastSave', {
+          uph: normalized.targetUph,
+          cycle: normalized.targetCycleTime,
+          status: monitoringStatus
+        }),
+        'success'
+      );
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || 'Không thể lưu cấu hình UPH.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar my-3 space-y-4 pr-1">
-      {/* Toast thông báo phản hồi thao tác */}
       {feedbackToast && (
         <div
           role="status"
           aria-live="polite"
-          className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-3 shadow-lg transition-all animate-bounce ${
+          className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-3 shadow-lg transition-all ${
             feedbackToast.type === 'error'
-              ? 'bg-rose-50 border-rose-300 text-rose-800 dark:bg-rose-950/80 dark:border-rose-800 dark:text-rose-200'
+              ? isFoxconn
+                ? 'bg-rose-50 border-rose-300 text-rose-800'
+                : 'bg-rose-950/80 border-rose-800 text-rose-200'
               : isFoxconn
               ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
               : 'bg-zinc-900 border-[#76B900] text-[#76B900]'
@@ -91,14 +119,12 @@ export default function MachineUphConfigTab({
         </div>
       )}
 
-      {/* Khung 1: UPH & TAKT TIME CONFIGURATION Card */}
       <UphTaktTimeCard
         uphConfig={currentUphConfig}
         onSave={handleSaveUph}
         isFoxconn={isFoxconn}
       />
 
-      {/* Khung 2: Khung Giải Nghĩa & Cơ Chế Giám Sát UPH & Takt Time */}
       <UphExplanation
         isFoxconn={isFoxconn}
         targetUph={currentUphConfig.targetUph}

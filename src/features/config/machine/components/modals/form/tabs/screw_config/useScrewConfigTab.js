@@ -1,5 +1,10 @@
 import { useState, useCallback } from 'react';
-import { DEFAULT_MACHINE_SCREW_CONFIGS } from '../../constants/formModalConstants';
+import {
+  createScrewConfig,
+  updateScrewConfig,
+  toggleScrewConfigActive,
+  deleteScrewConfig,
+} from '../../../../../services/machineConfigApi';
 
 const INITIAL_SCREW_FORM_STATE = {
   position: '',
@@ -14,21 +19,20 @@ const INITIAL_SCREW_FORM_STATE = {
 const SCREW_PARAM_KEYS = ['torque', 'angle', 'volume', 'height'];
 
 export default function useScrewConfigTab({ formData = {}, onChange, t }) {
-  const screwConfigs =
-    Array.isArray(formData.screwConfigs) && formData.screwConfigs.length > 0
-      ? formData.screwConfigs
-      : DEFAULT_MACHINE_SCREW_CONFIGS;
+  const machineId = formData?.id;
+  const screwConfigs = Array.isArray(formData.screwConfigs) ? formData.screwConfigs : [];
 
   const [screwForm, setScrewForm] = useState(INITIAL_SCREW_FORM_STATE);
   const [editingId, setEditingId] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [feedbackToast, setFeedbackToast] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const showToast = useCallback((message, type = 'success') => {
     setFeedbackToast({ message, type });
     setTimeout(() => {
       setFeedbackToast(null);
-    }, 3000);
+    }, 3500);
   }, []);
 
   const dismissToast = useCallback(() => setFeedbackToast(null), []);
@@ -87,11 +91,11 @@ export default function useScrewConfigTab({ formData = {}, onChange, t }) {
   }, [screwForm, screwConfigs, editingId, t]);
 
   const handleSave = useCallback(
-    (e) => {
+    async (e) => {
       if (e && e.preventDefault) e.preventDefault();
-      if (!validateForm()) return;
+      if (!validateForm() || isSaving) return;
 
-      const formattedItem = {
+      const payload = {
         ...screwForm,
         position: (screwForm.position || '').trim().toUpperCase(),
         torque: {
@@ -116,21 +120,43 @@ export default function useScrewConfigTab({ formData = {}, onChange, t }) {
         }
       };
 
-      let updatedList;
-      if (editingId) {
-        updatedList = screwConfigs.map((item) =>
-          item.id === editingId ? { ...item, ...formattedItem } : item
-        );
-        showToast(t('modals.form.screwConfig.toastUpdate', { pos: formattedItem.position }));
-      } else {
-        updatedList = [...screwConfigs, { id: Date.now(), ...formattedItem }];
-        showToast(t('modals.form.screwConfig.toastAdd', { pos: formattedItem.position }));
+      if (!machineId) {
+        let updatedList;
+        if (editingId) {
+          updatedList = screwConfigs.map((item) =>
+            item.id === editingId ? { ...item, ...payload } : item
+          );
+          showToast(t('modals.form.screwConfig.toastUpdate', { pos: payload.position }));
+        } else {
+          updatedList = [...screwConfigs, { id: Date.now(), ...payload }];
+          showToast(t('modals.form.screwConfig.toastAdd', { pos: payload.position }));
+        }
+        onChange?.('screwConfigs', updatedList);
+        handleCancel();
+        return;
       }
 
-      if (onChange) onChange('screwConfigs', updatedList);
-      handleCancel();
+      setIsSaving(true);
+      try {
+        let updatedList;
+        if (editingId) {
+          const saved = await updateScrewConfig(machineId, editingId, payload);
+          updatedList = screwConfigs.map((item) => (item.id === editingId ? saved : item));
+          showToast(t('modals.form.screwConfig.toastUpdate', { pos: payload.position }));
+        } else {
+          const saved = await createScrewConfig(machineId, payload);
+          updatedList = [...screwConfigs, saved];
+          showToast(t('modals.form.screwConfig.toastAdd', { pos: payload.position }));
+        }
+        onChange?.('screwConfigs', updatedList);
+        handleCancel();
+      } catch (err) {
+        showToast(err?.response?.data?.message || err?.message || 'Không thể lưu Screw Config.', 'error');
+      } finally {
+        setIsSaving(false);
+      }
     },
-    [screwForm, screwConfigs, editingId, validateForm, showToast, onChange, handleCancel, t]
+    [machineId, screwForm, screwConfigs, editingId, isSaving, validateForm, showToast, onChange, handleCancel, t]
   );
 
   const handleEdit = useCallback((item) => {
@@ -164,25 +190,51 @@ export default function useScrewConfigTab({ formData = {}, onChange, t }) {
   }, []);
 
   const handleDelete = useCallback(
-    (item) => {
-      if (window.confirm(t('modals.form.screwConfig.confirmDelete', { pos: item.position }))) {
+    async (item) => {
+      if (!window.confirm(t('modals.form.screwConfig.confirmDelete', { pos: item.position }))) {
+        return;
+      }
+
+      if (!machineId) {
         const updatedList = screwConfigs.filter((s) => s.id !== item.id);
-        if (onChange) onChange('screwConfigs', updatedList);
+        onChange?.('screwConfigs', updatedList);
         if (editingId === item.id) handleCancel();
         showToast(t('modals.form.screwConfig.toastDelete', { pos: item.position }), 'info');
+        return;
+      }
+
+      try {
+        await deleteScrewConfig(machineId, item.id);
+        const updatedList = screwConfigs.filter((s) => s.id !== item.id);
+        onChange?.('screwConfigs', updatedList);
+        if (editingId === item.id) handleCancel();
+        showToast(t('modals.form.screwConfig.toastDelete', { pos: item.position }), 'info');
+      } catch (err) {
+        showToast(err?.response?.data?.message || err?.message || 'Không thể xóa Screw Config.', 'error');
       }
     },
-    [screwConfigs, editingId, onChange, handleCancel, showToast, t]
+    [machineId, screwConfigs, editingId, onChange, handleCancel, showToast, t]
   );
 
   const handleToggleActive = useCallback(
-    (id) => {
-      const updatedList = screwConfigs.map((item) =>
-        item.id === id ? { ...item, isActive: !item.isActive } : item
-      );
-      if (onChange) onChange('screwConfigs', updatedList);
+    async (id) => {
+      if (!machineId) {
+        const updatedList = screwConfigs.map((item) =>
+          item.id === id ? { ...item, isActive: !item.isActive } : item
+        );
+        onChange?.('screwConfigs', updatedList);
+        return;
+      }
+
+      try {
+        const updated = await toggleScrewConfigActive(machineId, id);
+        const updatedList = screwConfigs.map((item) => (item.id === id ? updated : item));
+        onChange?.('screwConfigs', updatedList);
+      } catch (err) {
+        showToast(err?.response?.data?.message || err?.message || 'Không thể cập nhật Screw Config.', 'error');
+      }
     },
-    [screwConfigs, onChange]
+    [machineId, screwConfigs, onChange, showToast]
   );
 
   return {
@@ -201,4 +253,3 @@ export default function useScrewConfigTab({ formData = {}, onChange, t }) {
     handleToggleActive
   };
 }
-

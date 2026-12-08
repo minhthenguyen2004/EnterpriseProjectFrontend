@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
 
@@ -7,6 +8,8 @@ export default function MachineColumnFilterDropdown({
   uniqueValues = [],
   selectedValues = [],
   sortConfig,
+  anchorRect,
+  triggerRef,
   onApplyFilter,
   onClearFilter,
   onSort,
@@ -27,12 +30,16 @@ export default function MachineColumnFilterDropdown({
     setTempSelected(selectedValues || []);
   }, [selectedValues]);
 
-  // Click outside to close
+  // Click outside to close (ignore clicks inside popover or on its trigger button)
   useEffect(() => {
     function handleClickOutside(event) {
-      if (popoverRef.current && !popoverRef.current.contains(event.target)) {
-        onClose();
+      if (popoverRef.current && popoverRef.current.contains(event.target)) {
+        return;
       }
+      if (triggerRef?.current && triggerRef.current.contains(event.target)) {
+        return;
+      }
+      onClose();
     }
     function handleKeyDown(event) {
       if (event.key === 'Escape') {
@@ -45,7 +52,7 @@ export default function MachineColumnFilterDropdown({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, [onClose, triggerRef]);
 
   // Filter unique values list by internal search
   const displayedValues = useMemo(() => {
@@ -86,20 +93,39 @@ export default function MachineColumnFilterDropdown({
   const isCurrentSortAsc = sortConfig?.field === column.id && sortConfig?.direction === 'asc';
   const isCurrentSortDesc = sortConfig?.field === column.id && sortConfig?.direction === 'desc';
 
-  return (
+  const popoverWidth = 288; // w-72
+  const viewportWidth = typeof window !== 'undefined' ? window.innerWidth : 1200;
+  const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 800;
+
+  const computedLeft = anchorRect
+    ? Math.max(8, Math.min(anchorRect.left, viewportWidth - popoverWidth - 8))
+    : 16;
+  const estimatedHeight = 390;
+  const spaceBelow = anchorRect ? viewportHeight - anchorRect.bottom - 8 : estimatedHeight;
+  const computedTop = anchorRect
+    ? spaceBelow >= estimatedHeight
+      ? anchorRect.bottom + 6
+      : Math.max(8, anchorRect.top - estimatedHeight - 6)
+    : 120;
+
+  const popoverContent = (
     <div
       ref={popoverRef}
-      className={`absolute top-full left-0 mt-1.5 w-72 rounded-2xl border shadow-2xl z-50 p-3.5 transition-all text-left ${
+      style={{ top: `${computedTop}px`, left: `${computedLeft}px` }}
+      className={`fixed w-72 rounded-2xl border shadow-2xl z-[9999] p-3.5 transition-all text-left ${
         isFoxconn
           ? 'bg-white border-slate-200 text-slate-800 shadow-slate-300/80'
           : 'bg-zinc-900 border-zinc-700 text-white shadow-2xl backdrop-blur-xl'
       }`}
+      onMouseDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Popover Header */}
-      <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-100 dark:border-zinc-800">
+      <div className={`flex items-center justify-between pb-2 mb-2.5 border-b ${
+        isFoxconn ? 'border-slate-100' : 'border-zinc-800'
+      }`}>
         <div className="flex items-center gap-1.5">
-          <span className={`text-xs font-black uppercase tracking-wider ${ isFoxconn ? "text-black" : "text-white"}`}>
+          <span className={`text-xs font-black uppercase tracking-wider ${isFoxconn ? 'text-slate-900' : 'text-white'}`}>
             {t('columnFilter.title', { col: colLabel })}
           </span>
           {tempSelected.length > 0 && (
@@ -114,7 +140,9 @@ export default function MachineColumnFilterDropdown({
         <button
           type="button"
           onClick={onClose}
-          className="text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300 p-0.5 rounded-md"
+          className={`p-0.5 rounded-md cursor-pointer transition-colors ${
+            isFoxconn ? 'text-slate-400 hover:text-slate-600' : 'text-zinc-400 hover:text-zinc-200'
+          }`}
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -176,14 +204,14 @@ export default function MachineColumnFilterDropdown({
               : 'bg-zinc-950 border-zinc-800 text-white'
           }`}
         />
-        <svg className="w-3.5 h-3.5 absolute left-2 top-2 text-slate-400 dark:text-zinc-500 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg className={`w-3.5 h-3.5 absolute left-2 top-2 pointer-events-none ${isFoxconn ? 'text-slate-400' : 'text-zinc-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
         {internalSearch && (
           <button
             type="button"
             onClick={() => setInternalSearch('')}
-            className="absolute right-2 top-2 text-slate-400 hover:text-slate-600 dark:text-zinc-500"
+            className={`absolute right-2 top-2 cursor-pointer ${isFoxconn ? 'text-slate-400 hover:text-slate-600' : 'text-zinc-400 hover:text-zinc-200'}`}
           >
             ✕
           </button>
@@ -191,7 +219,9 @@ export default function MachineColumnFilterDropdown({
       </div>
 
       {/* Select All / Clear All quick links */}
-      <div className="flex items-center justify-between text-[11px] font-semibold pb-1.5 mb-1.5 border-b border-slate-100 dark:border-zinc-800">
+      <div className={`flex items-center justify-between text-[11px] font-semibold pb-1.5 mb-1.5 border-b ${
+        isFoxconn ? 'border-slate-100' : 'border-zinc-800'
+      }`}>
         <button
           type="button"
           onClick={handleSelectAll}
@@ -202,17 +232,19 @@ export default function MachineColumnFilterDropdown({
         <button
           type="button"
           onClick={handleClearAll}
-          className="text-slate-400 hover:text-rose-500 dark:text-zinc-500 hover:underline cursor-pointer"
+          className={`hover:text-rose-500 hover:underline cursor-pointer ${
+            isFoxconn ? 'text-slate-500' : 'text-zinc-400'
+          }`}
         >
-          {t('columnFilter.deselectAll')}
+          {t('columnFilter.clearAll')}
         </button>
       </div>
 
       {/* Checkbox List with Counts */}
       <div className="max-h-48 overflow-y-auto space-y-1 pr-1 custom-scrollbar">
         {displayedValues.length === 0 ? (
-          <div className="text-center py-4 text-xs text-slate-400 dark:text-zinc-500">
-            {t('columnFilter.empty')}
+          <div className={`text-center py-4 text-xs ${isFoxconn ? 'text-slate-400' : 'text-zinc-500'}`}>
+            {t('columnFilter.noValues')}
           </div>
         ) : (
           displayedValues.map(item => {
@@ -253,13 +285,19 @@ export default function MachineColumnFilterDropdown({
       </div>
 
       {/* Popover Footer Buttons */}
-      <div className="flex items-center justify-between gap-2 pt-3 mt-2 border-t border-slate-100 dark:border-zinc-800">
+      <div className={`flex items-center justify-between gap-2 pt-3 mt-2 border-t ${
+        isFoxconn ? 'border-slate-100' : 'border-zinc-800'
+      }`}>
         <button
           type="button"
           onClick={handleResetThisColumn}
-          className="text-[11px] font-bold text-slate-500 hover:text-rose-600 dark:text-zinc-400 dark:hover:text-rose-400 cursor-pointer transition-colors"
+          className={`text-[11px] font-bold cursor-pointer transition-colors ${
+            isFoxconn
+              ? 'text-slate-500 hover:text-rose-600'
+              : 'text-zinc-400 hover:text-rose-400'
+          }`}
         >
-          {t('columnFilter.clearFilter')}
+          {t('columnFilter.resetColumn')}
         </button>
 
         <button
@@ -276,4 +314,7 @@ export default function MachineColumnFilterDropdown({
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return popoverContent;
+  return createPortal(popoverContent, document.body);
 }

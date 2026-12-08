@@ -26,7 +26,7 @@ export default function AuditLogDiffModal({
   const formatValue = (val) => {
     if (val === undefined || val === null) {
       return (
-        <span className="text-slate-400 dark:text-zinc-600 italic">
+        <span className={`italic ${isFoxconn ? 'text-slate-400' : 'text-zinc-500'}`}>
           {t('modals.form.historyRestore.diffModal.nullVal')}
         </span>
       );
@@ -70,12 +70,14 @@ export default function AuditLogDiffModal({
                 >
                   {t('modals.form.historyRestore.diffModal.title')}
                 </h3>
-                <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-zinc-800 dark:text-zinc-200">
+                <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${
+                  isFoxconn ? 'bg-blue-100 text-blue-800' : 'bg-zinc-800 text-zinc-200'
+                }`}>
                   {t('modals.form.historyRestore.diffModal.logId', { id: logItem.id })}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 dark:text-zinc-400 mt-0.5">
-                <span className="font-mono font-bold text-slate-700 dark:text-zinc-200">
+              <p className={`text-[11px] mt-0.5 ${isFoxconn ? 'text-slate-500' : 'text-zinc-400'}`}>
+                <span className={`font-mono font-bold ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
                   {t('modals.form.historyRestore.diffModal.target', { target: logItem.targetTable })}
                 </span>{' '}
                 | <span className="font-bold">{t('modals.form.historyRestore.diffModal.action', { action: logItem.action })}</span>
@@ -120,11 +122,11 @@ export default function AuditLogDiffModal({
         </div>
 
         {/* Description box */}
-        <div className="px-5 py-2.5 border-b border-inherit bg-slate-50/30 dark:bg-zinc-900/20 text-xs">
-          <p className="text-[11px] font-bold text-slate-500 dark:text-zinc-400 mb-0.5">
+        <div className={`px-5 py-2.5 border-b border-inherit text-xs ${isFoxconn ? 'bg-slate-50/60' : 'bg-zinc-900/40'}`}>
+          <p className={`text-[11px] font-bold mb-0.5 ${isFoxconn ? 'text-slate-500' : 'text-zinc-400'}`}>
             {t('modals.form.historyRestore.diffModal.descLabel')}
           </p>
-          <p className="text-slate-700 dark:text-zinc-200 italic">{logItem.description}</p>
+          <p className={`italic ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>{logItem.description}</p>
         </div>
 
         {/* Diff content table: Before vs After */}
@@ -172,15 +174,19 @@ export default function AuditLogDiffModal({
                           : ''
                       }`}
                     >
-                      <div className="col-span-4 font-bold truncate text-slate-700 dark:text-zinc-300">
+                      <div className={`col-span-4 font-bold truncate ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
                         {key}
                       </div>
 
-                      <div className="col-span-4 pr-2 break-all text-rose-700 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-950/20 p-1.5 rounded-lg mr-1">
+                      <div className={`col-span-4 pr-2 break-all p-1.5 rounded-lg mr-1 ${
+                        isFoxconn ? 'text-rose-700 bg-rose-50/70' : 'text-rose-300 bg-rose-950/30'
+                      }`}>
                         {formatValue(bVal)}
                       </div>
 
-                      <div className="col-span-4 break-all text-emerald-700 dark:text-emerald-300 bg-emerald-50/50 dark:bg-emerald-950/20 p-1.5 rounded-lg">
+                      <div className={`col-span-4 break-all p-1.5 rounded-lg ${
+                        isFoxconn ? 'text-emerald-700 bg-emerald-50/70' : 'text-emerald-300 bg-emerald-950/30'
+                      }`}>
                         {formatValue(aVal)}
                       </div>
                     </div>

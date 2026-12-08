@@ -10,6 +10,8 @@ import useHistoryRestoreTab from './useHistoryRestoreTab';
 export default function MachineHistoryRestoreTab({
   formData = {},
   onChange,
+  onRefreshMachines,
+  onReloadSubConfigs,
   isFoxconn = false
 }) {
   const { t } = useTranslation('machine');
@@ -28,7 +30,7 @@ export default function MachineHistoryRestoreTab({
     handlePromptRollback,
     handleCancelRollback,
     handleExecuteRollback
-  } = useHistoryRestoreTab({ formData, onChange, t });
+  } = useHistoryRestoreTab({ formData, onChange, onRefreshMachines, onReloadSubConfigs, t });
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar my-2 space-y-3 pr-1 pb-10">
@@ -39,9 +41,13 @@ export default function MachineHistoryRestoreTab({
           aria-live="polite"
           className={`px-4 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-3 shadow-lg transition-all ${
             feedbackToast.type === 'error'
-              ? 'bg-rose-50 border-rose-300 text-rose-800 dark:bg-rose-950/80 dark:border-rose-800 dark:text-rose-200'
+              ? isFoxconn
+                ? 'bg-rose-50 border-rose-300 text-rose-800'
+                : 'bg-rose-950/80 border-rose-800 text-rose-200'
               : feedbackToast.type === 'info'
-              ? 'bg-amber-50 border-amber-300 text-amber-800 dark:bg-amber-950/80 dark:border-amber-800 dark:text-amber-200'
+              ? isFoxconn
+                ? 'bg-amber-50 border-amber-300 text-amber-800'
+                : 'bg-amber-950/80 border-amber-800 text-amber-200'
               : isFoxconn
               ? 'bg-indigo-50 border-indigo-300 text-indigo-800'
               : 'bg-zinc-900 border-[#76B900] text-[#76B900]'
@@ -98,16 +104,16 @@ export default function MachineHistoryRestoreTab({
             <div className="flex items-center gap-3 mb-3">
               <span className="text-2xl">⚠️</span>
               <div>
-                <h4 className="text-sm font-black uppercase text-indigo-600 dark:text-indigo-400">
+                <h4 className={`text-sm font-black uppercase ${isFoxconn ? 'text-indigo-600' : 'text-indigo-400'}`}>
                   {t('modals.form.historyRestore.confirmRollbackTitle')}
                 </h4>
-                <p className="text-xs text-slate-500 dark:text-zinc-400">
+                <p className={`text-xs ${isFoxconn ? 'text-slate-500' : 'text-zinc-400'}`}>
                   {t('modals.form.historyRestore.confirmRollbackVersion', { id: confirmRollbackLog.id })}
                 </p>
               </div>
             </div>
 
-            <p className="text-xs leading-relaxed mb-3 text-slate-600 dark:text-zinc-300">
+            <p className={`text-xs leading-relaxed mb-3 ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
               {t('modals.form.historyRestore.confirmRollbackMsg', {
                 target: confirmRollbackLog.targetTable,
                 time: confirmRollbackLog.timestamp,
@@ -115,7 +121,7 @@ export default function MachineHistoryRestoreTab({
               })}
             </p>
 
-            <div className="p-2.5 rounded-xl border mb-4 text-xs italic bg-slate-50 dark:bg-zinc-900 border-inherit">
+            <div className={`p-2.5 rounded-xl border mb-4 text-xs italic border-inherit ${isFoxconn ? 'bg-slate-50 text-slate-700' : 'bg-zinc-900 text-zinc-200'}`}>
               &ldquo;{confirmRollbackLog.description}&rdquo;
             </div>
 

@@ -48,7 +48,7 @@
       "editTooltip": "Chỉnh sửa cấu hình",
       "deleteTooltip": "Xóa máy khỏi cấu hình"
     },
-    "resetFilterBtn": "⟲ Reset",
+    "resetFilterBtn": "Reset",
     "resetFilterTitle": "Đặt lại toàn bộ các bộ lọc trên mọi cột và ô tìm kiếm",
     "actionFilterTitle": "Lọc dòng theo trạng thái thao tác (Chi tiết / Sửa / Xóa)",
     "actionFilterMenuHeader": "Lọc Thao Tác Cột",
@@ -113,9 +113,11 @@
     },
     "detail": {
       "category": "MACHINE TELEMETRY & CONFIG",
+      "tagId": "ID #{{id}}",
       "statusOnline": "● Đang Hoạt Động (Online)",
       "statusStandby": "○ Chờ Bảo Trì (Standby)",
       "sec1Title": "1. Định Danh & Kết Nối Mạng Trạm Máy",
+      "machineName": "Tên máy:",
       "stationCode": "Mã trạm (Code):",
       "stationIp": "Địa chỉ IP:",
       "hostName": "Host Name:",
@@ -127,11 +129,15 @@
       "sequenceOrder": "Thứ tự trạm:",
       "stationNum": "Trạm #{{num}}",
       "groupName": "Nhóm máy:",
-      "sec3Title": "3. Công Đoạn & Tham Số Vận Hành",
+      "sec3Title": "3. Sản Phẩm, Công Đoạn & Cấu Hình SFC",
       "productName": "Tên sản phẩm:",
       "productType": "Loại sản phẩm:",
-      "keys": "Khóa trạm / Key:",
+      "keys": "Khóa trạm (Keys):",
       "step": "Công đoạn (Step):",
+      "sfcFlagBadge": "SFC Station",
+      "secFlagsTitle": "Cờ vận hành trạm máy:",
+      "flagEnabled": "Bật",
+      "flagDisabled": "Tắt",
       "targetUph": "Mục tiêu UPH:",
       "targetCycleTime": "Mục tiêu Cycle Time:",
       "targetUpd": "Mục tiêu UPD:",
@@ -627,6 +633,8 @@
       "floorLabel": "Tầng Xưởng (Floor):",
       "areaLabel": "Khu Vực Sản Xuất (Area):",
       "statusLabel": "Trạng Thái Vận Hành (Status):",
+      "productTypeLabel": "Loại Sản Phẩm (Product Type):",
+      "allProductTypes": "Tất cả loại sản phẩm",
       "factories": {
         "all": "Tất cả nhà máy",
         "factory_01": "Nhà máy F01 - KCN Quế Võ (Bắc Ninh)",
@@ -686,6 +694,8 @@
       "ipTooltip": "Địa chỉ IP",
       "copyIp": "Sao chép IP",
       "copiedIp": "Đã sao chép",
+      "productTypeLabel": "Loại sản phẩm:",
+      "productTypeTooltip": "Loại sản phẩm: {{productType}}",
       "programTooltip": "Chương trình: {{program}}",
       "areaTooltip": "Khu vực: {{area}}",
       "locationTooltip": "Vị trí: {{location}}"
@@ -694,7 +704,7 @@
       "RUN": "RUNNING",
       "IDLE": "IDLE / CHỜ",
       "STOP": "STOPPED",
-      "ERROR": "ERROR / ALARM"
+      "ERROR": "ERROR"
     }
   }
 }

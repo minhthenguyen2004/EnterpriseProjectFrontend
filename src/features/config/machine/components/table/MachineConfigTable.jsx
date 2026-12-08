@@ -29,6 +29,9 @@ export default function MachineConfigTable({
 
   // Popover state for column filter
   const [activePopoverColId, setActivePopoverColId] = useState(null);
+  const [popoverAnchorRect, setPopoverAnchorRect] = useState(null);
+  const triggerRefs = useRef({});
+  const activeTriggerRef = useRef(null);
 
   // Dropdown state for action filter menu in 13th column
   const [isActionFilterOpen, setIsActionFilterOpen] = useState(false);
@@ -45,8 +48,17 @@ export default function MachineConfigTable({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleToggleColumnFilter = (colId) => {
-    setActivePopoverColId(prev => (prev === colId ? null : colId));
+  const handleToggleColumnFilter = (colId, buttonEl) => {
+    if (activePopoverColId === colId) {
+      setActivePopoverColId(null);
+      setPopoverAnchorRect(null);
+      activeTriggerRef.current = null;
+      return;
+    }
+    const targetEl = buttonEl || triggerRefs.current[colId];
+    activeTriggerRef.current = targetEl || null;
+    setPopoverAnchorRect(targetEl ? targetEl.getBoundingClientRect() : null);
+    setActivePopoverColId(colId);
   };
 
   const getActiveFilterLabel = () => {
@@ -179,13 +191,14 @@ export default function MachineConfigTable({
                 return (
                   <th
                     key={col.id}
-                    className={`px-2.5 py-2 whitespace-nowrap relative ${col.width}`}
+                    className={`px-1.5 py-2 whitespace-nowrap relative ${col.width}`}
                   >
                     <div className="relative inline-block">
                       {/* Interactive Header Button */}
                       <button
+                        ref={(el) => { triggerRefs.current[col.id] = el; }}
                         type="button"
-                        onClick={() => handleToggleColumnFilter(col.id)}
+                        onClick={(e) => handleToggleColumnFilter(col.id, e.currentTarget)}
                         className={`group px-2 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer outline-none ${
                           isFiltered
                             ? isFoxconn
@@ -241,10 +254,16 @@ export default function MachineConfigTable({
                           uniqueValues={getUniqueValuesForColumn(col.id)}
                           selectedValues={columnFilters[col.id] || []}
                           sortConfig={sortConfig}
+                          anchorRect={popoverAnchorRect}
+                          triggerRef={activeTriggerRef}
                           onApplyFilter={setColumnFilter}
                           onClearFilter={clearColumnFilter}
                           onSort={onSort}
-                          onClose={() => setActivePopoverColId(null)}
+                          onClose={() => {
+                            setActivePopoverColId(null);
+                            setPopoverAnchorRect(null);
+                            activeTriggerRef.current = null;
+                          }}
                         />
                       )}
                     </div>

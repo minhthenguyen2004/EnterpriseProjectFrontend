@@ -1,27 +1,86 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
-import { INITIAL_MACHINES } from '../data/machineStatusMockData';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { DEFAULT_FILTERS, MACHINE_STATUS } from '../constants/machineStatusConstants';
+import { fetchMachineStatuses } from '../services/machineStatusApi';
+import { mapMachineStatusResponse } from '../mappers/machineStatusMapper';
 
 export default function useMachineStatusData() {
-  const [machines, setMachines] = useState(INITIAL_MACHINES);
+
+
+  const [machines, setMachines] = useState([]);
+  const [apiProductTypes, setApiProductTypes] = useState([]);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [autoRefreshSeconds, setAutoRefreshSeconds] = useState(30); // 0 (tắt), 10, 30, 60
+  const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState(null);
   const [lastUpdated, setLastUpdated] = useState(() => new Date());
   const [sortBy, setSortBy] = useState('default'); // 'default', 'name', 'ip', 'status'
   const [selectedMachine, setSelectedMachine] = useState(null);
 
-  // Đếm số lượng bộ lọc đang được kích hoạt (khác 'all' hoặc text khác rỗng)
+
+  const abortControllerRef = useRef(null);
+
+
+  const loadMachines = useCallback(async ({ background = false } = {}) => {
+
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    //Hủy bỏ request cũ tránh việc ghi đè dữ liệu
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    if (background) {
+      setIsRefreshing(true);
+    } else {
+      setIsLoading(true);
+    }
+
+    try {
+      const payload = await fetchMachineStatuses({}, controller.signal);
+      const mapped = mapMachineStatusResponse(payload);
+      setMachines(mapped.machines);
+      setApiProductTypes(mapped.productTypes);
+      setLastUpdated(new Date());
+      setError(null);
+    } catch (err) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        return;
+      }
+      setError(err?.response?.data?.message || err?.message || 'Không thể tải dữ liệu trạng thái máy');
+    } finally {
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    }
+  }, []);
+
+  // Fetch dữ liệu lần đầu khi mount & cleanup khi unmount
+  useEffect(() => {
+    loadMachines({ background: false });
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [loadMachines]);
+
+  // Đếm số lượng bộ lọc đang được kích hoạt (khác 'all')
   const activeFilterCount = useMemo(() => {
     let count = 0;
-    if (filters.factoryId && filters.factoryId !== 'all') count += 1;
-    if (filters.floorId && filters.floorId !== 'all') count += 1;
-    if (filters.areaId && filters.areaId !== 'all') count += 1;
+    if (filters.productType && filters.productType !== 'all') count += 1;
     if (filters.status && filters.status !== 'all') count += 1;
-    if (filters.searchQuery && filters.searchQuery.trim() !== '') count += 1;
     return count;
   }, [filters]);
+
+  // Danh sách các loại sản phẩm duy nhất
+  const productTypeOptions = useMemo(() => {
+    if (apiProductTypes.length > 0) return apiProductTypes;
+    return Array.from(new Set(machines.map((m) => m.productType).filter((t) => t && t !== '-')));
+  }, [apiProductTypes, machines]);
 
   const updateFilters = useCallback((partial) => {
     setFilters((prev) => ({ ...prev, ...partial }));
@@ -32,73 +91,38 @@ export default function useMachineStatusData() {
   }, []);
 
   const handleManualRefresh = useCallback(() => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      // Mô phỏng cập nhật nhẹ một số chỉ số telemetry
-      setMachines((prev) =>
-        prev.map((m) => {
-          if (m.status === MACHINE_STATUS.RUN) {
-            const randomTemp = (23 + Math.random() * 2).toFixed(1);
-            return { ...m, temp: `${randomTemp}°C`, lastPing: 'Vừa xong' };
-          }
-          return { ...m, lastPing: 'Vừa xong' };
-        })
-      );
-      setLastUpdated(new Date());
-      setIsRefreshing(false);
-    }, 600);
-  }, []);
+    loadMachines({ background: true });
+  }, [loadMachines]);
+
+
 
   // Polling tự động làm mới thời gian thực nếu autoRefreshSeconds > 0
   useEffect(() => {
     if (!autoRefreshSeconds || autoRefreshSeconds <= 0) return;
 
     const interval = setInterval(() => {
-      handleManualRefresh();
+      loadMachines({ background: true });
     }, autoRefreshSeconds * 1000);
 
     return () => clearInterval(interval);
-  }, [autoRefreshSeconds, handleManualRefresh]);
+  }, [autoRefreshSeconds, loadMachines]);
 
-  // Lọc dữ liệu danh sách máy theo các tiêu chí: Nhà máy, Tầng, Khu vực, Trạng thái, Tên máy hoặc IP
+
+
+  // Lọc dữ liệu danh sách máy theo Loại sản phẩm (Product Type) & Trạng thái (Status)
   const filteredMachines = useMemo(() => {
-    const query = (filters.searchQuery || '').trim().toLowerCase();
-
     return machines.filter((item) => {
-      // 1. Lọc Nhà máy
-      if (filters.factoryId !== 'all' && item.factoryId !== filters.factoryId) {
+      if (filters.productType && filters.productType !== 'all' && item.productType !== filters.productType) {
         return false;
       }
-
-      // 2. Lọc Tầng
-      if (filters.floorId !== 'all' && item.floorId !== filters.floorId) {
+      if (filters.status && filters.status !== 'all' && item.status !== filters.status) {
         return false;
       }
-
-      // 3. Lọc Khu vực
-      if (filters.areaId !== 'all' && item.areaId !== filters.areaId) {
-        return false;
-      }
-
-      // 4. Lọc Trạng thái
-      if (filters.status !== 'all' && item.status !== filters.status) {
-        return false;
-      }
-
-      // 5. Lọc theo Tên máy hoặc Địa chỉ IP (nhập text)
-      if (query) {
-        const matchName = item.name.toLowerCase().includes(query);
-        const matchIp = item.ip.toLowerCase().includes(query);
-        const matchModel = item.model?.toLowerCase().includes(query);
-        const matchProgram = item.program?.toLowerCase().includes(query);
-        if (!matchName && !matchIp && !matchModel && !matchProgram) {
-          return false;
-        }
-      }
-
       return true;
     });
   }, [machines, filters]);
+
+
 
   // Sắp xếp danh sách máy đã lọc
   const sortedMachines = useMemo(() => {
@@ -117,6 +141,8 @@ export default function useMachineStatusData() {
     }
   }, [filteredMachines, sortBy]);
 
+  
+
   // Thống kê 3 chỉ số KPI ở phần Top
   const kpiMetrics = useMemo(() => {
     const total = filteredMachines.length;
@@ -124,7 +150,7 @@ export default function useMachineStatusData() {
     const stopCount = filteredMachines.filter((m) => m.status === MACHINE_STATUS.STOP).length;
     const idleCount = filteredMachines.filter((m) => m.status === MACHINE_STATUS.IDLE).length;
     const errorCount = filteredMachines.filter((m) => m.status === MACHINE_STATUS.ERROR).length;
-    const stoppedCount = total - runningCount; // Tổng số máy dừng (STOP + IDLE + ERROR)
+    const stoppedCount = total - runningCount;
 
     const runningPct = total > 0 ? Number(((runningCount / total) * 100).toFixed(1)) : 0;
     const stoppedPct = total > 0 ? Number(((stoppedCount / total) * 100).toFixed(1)) : 0;
@@ -145,6 +171,7 @@ export default function useMachineStatusData() {
     machines: sortedMachines,
     allMachinesCount: machines.length,
     filters,
+    productTypeOptions,
     activeFilterCount,
     updateFilters,
     resetFilters,
@@ -152,7 +179,9 @@ export default function useMachineStatusData() {
     setIsDrawerOpen,
     autoRefreshSeconds,
     setAutoRefreshSeconds,
+    isLoading,
     isRefreshing,
+    error,
     lastUpdated,
     handleManualRefresh,
     sortBy,

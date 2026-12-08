@@ -1,18 +1,13 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
-import {
-  FACTORIES,
-  FLOORS,
-  AREAS,
-  STATUS_FILTER_OPTIONS,
-  DEFAULT_FILTERS,
-} from '../../constants/machineStatusConstants';
+import { DEFAULT_FILTERS, STATUS_FILTER_OPTIONS } from '../../constants/machineStatusConstants';
 
 export default function MachineStatusFilterDrawer({
   isOpen,
   onClose,
   filters,
+  productTypeOptions = [],
   onApplyFilters,
   onResetFilters,
   activeCount = 0,
@@ -116,127 +111,37 @@ export default function MachineStatusFilterDrawer({
             </button>
           </div>
 
-          {/* 2. Thân Drawer: 5 Tiêu Chí Lọc */}
+          {/* 2. Thân Drawer: Lọc theo Loại sản phẩm (Product Type) */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-            {/* TIÊU CHÍ 1: TÌM KIẾM THEO TÊN MÁY HOẶC IP (NHẬP TEXT) */}
-            <div className="space-y-1.5">
-              <label className={`font-bold flex items-center justify-between ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
-                <span className="flex items-center gap-1.5">
-                  <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                  <span>{t('statusManagement.filterDrawer.searchLabel', 'Tìm kiếm theo Tên máy hoặc Địa chỉ IP:')}</span>
-                </span>
-                {draftFilters.searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => handleChange('searchQuery', '')}
-                    className="text-[10px] text-rose-500 hover:underline cursor-pointer"
-                  >
-                    {t('statusManagement.filterDrawer.clearSearch', 'Xóa tìm kiếm')}
-                  </button>
-                )}
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  value={draftFilters.searchQuery}
-                  onChange={(e) => handleChange('searchQuery', e.target.value)}
-                  placeholder={t('statusManagement.filterDrawer.searchPlaceholder', 'Nhập tên máy (vd: SMT #01) hoặc IP (vd: 192.168)...')}
-                  className={`w-full text-xs px-3 py-2.5 rounded-xl border focus:outline-none transition-all pr-8 ${
-                    isFoxconn
-                      ? 'bg-white border-slate-300 text-slate-800 focus:ring-1 focus:ring-blue-500'
-                      : 'bg-zinc-800 border-zinc-700 text-white focus:ring-1 focus:ring-[#76B900]'
-                  }`}
-                />
-                {draftFilters.searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => handleChange('searchQuery', '')}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* TIÊU CHÍ 2: NHÀ MÁY (FACTORY) */}
-            <div className="space-y-1.5">
-              <label className={`font-bold flex items-center gap-1.5 ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
-                <svg className="w-3.5 h-3.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
-                <span>{t('statusManagement.filterDrawer.factoryLabel', 'Nhà Máy (Factory):')}</span>
-              </label>
-              <select
-                value={draftFilters.factoryId}
-                onChange={(e) => handleChange('factoryId', e.target.value)}
-                className={`w-full text-xs font-semibold px-3 py-2 rounded-xl border focus:outline-none cursor-pointer transition-all ${
-                  isFoxconn
-                    ? 'bg-white border-slate-300 text-slate-800'
-                    : 'bg-zinc-800 border-zinc-700 text-white'
-                }`}
-              >
-                {FACTORIES.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {t(`statusManagement.filterDrawer.factories.${f.id}`, f.name)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* TIÊU CHÍ 3: TẦNG (FLOOR) */}
-            <div className="space-y-1.5">
-              <label className={`font-bold flex items-center gap-1.5 ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
-                <svg className="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <span>{t('statusManagement.filterDrawer.floorLabel', 'Tầng Xưởng (Floor):')}</span>
-              </label>
-              <select
-                value={draftFilters.floorId}
-                onChange={(e) => handleChange('floorId', e.target.value)}
-                className={`w-full text-xs font-semibold px-3 py-2 rounded-xl border focus:outline-none cursor-pointer transition-all ${
-                  isFoxconn
-                    ? 'bg-white border-slate-300 text-slate-800'
-                    : 'bg-zinc-800 border-zinc-700 text-white'
-                }`}
-              >
-                {FLOORS.map((fl) => (
-                  <option key={fl.id} value={fl.id}>
-                    {t(`statusManagement.filterDrawer.floors.${fl.id}`, fl.name)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* TIÊU CHÍ 4: KHU VỰC (AREA) */}
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <label className={`font-bold flex items-center gap-1.5 ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
                 <svg className="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
-                <span>{t('statusManagement.filterDrawer.areaLabel', 'Khu Vực Sản Xuất (Area):')}</span>
+                <span>{t('statusManagement.filterDrawer.productTypeLabel', 'Loại Sản Phẩm (Product Type):')}</span>
               </label>
+
               <select
-                value={draftFilters.areaId}
-                onChange={(e) => handleChange('areaId', e.target.value)}
-                className={`w-full text-xs font-semibold px-3 py-2 rounded-xl border focus:outline-none cursor-pointer transition-all ${
+                value={draftFilters?.productType || 'all'}
+                onChange={(e) => handleChange('productType', e.target.value)}
+                className={`w-full text-xs font-semibold px-3 py-2.5 rounded-xl border focus:outline-none cursor-pointer transition-all ${
                   isFoxconn
-                    ? 'bg-white border-slate-300 text-slate-800'
-                    : 'bg-zinc-800 border-zinc-700 text-white'
+                    ? 'bg-white border-slate-300 text-slate-800 focus:ring-1 focus:ring-blue-500'
+                    : 'bg-zinc-800 border-zinc-700 text-white focus:ring-1 focus:ring-[#76B900]'
                 }`}
               >
-                {AREAS.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {t(`statusManagement.filterDrawer.areas.${a.id}`, a.name)}
+                <option value="all">
+                  {t('statusManagement.filterDrawer.allProductTypes', 'Tất cả loại sản phẩm')}
+                </option>
+                {productTypeOptions.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
                   </option>
                 ))}
               </select>
             </div>
 
-            {/* TIÊU CHÍ 5: TRẠNG THÁI MÁY (STATUS) */}
+            {/* Lọc theo Trạng thái vận hành (Status) */}
             <div className="space-y-1.5">
               <label className={`font-bold flex items-center gap-1.5 ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
                 <svg className="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -246,7 +151,7 @@ export default function MachineStatusFilterDrawer({
               </label>
               <div className="grid grid-cols-2 gap-1.5">
                 {STATUS_FILTER_OPTIONS.map((opt) => {
-                  const isSelected = draftFilters.status === opt.id;
+                  const isSelected = (draftFilters?.status || 'all') === opt.id;
                   return (
                     <button
                       key={opt.id}

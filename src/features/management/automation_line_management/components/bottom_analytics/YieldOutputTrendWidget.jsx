@@ -79,27 +79,40 @@ export default function YieldOutputTrendWidget({ data = [] }) {
       </div>
 
       {/* Recharts Container - Cung cấp key={brand} để Recharts tự động render lại text SVG khi đổi theme */}
-      <div className="w-full h-64 mt-2">
-        <ResponsiveContainer key={`trend-container-${brand}`} width="100%" height="100%">
-          <ComposedChart
-            key={`trend-chart-${brand}`}
-            data={data}
-            margin={{ top: 14, right: 14, left: 2, bottom: 2 }}
-          >
-            <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
+      <div
+        className="w-full h-66 mt-2 overflow-x-auto overflow-y-hidden pb-1"
+        style={{ scrollbarWidth: 'thin' }}
+      >
+        <div
+          style={{
+            width: data.length > 6 ? `${data.length * 76}px` : '100%',
+            minWidth: '100%',
+            height: '100%',
+          }}
+        >
+          <ResponsiveContainer key={`trend-container-${brand}`} width="100%" height="100%">
+            <ComposedChart
+              key={`trend-chart-${brand}`}
+              data={data}
+              barCategoryGap="28%"
+              margin={{ top: 14, right: 16, left: 2, bottom: 2 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
 
-            {/* Trục X: Khung Giờ (Chữ đậm nét, màu sắc tối ưu theo theme) */}
-            <XAxis
-              dataKey="time"
-              tickLine={false}
-              axisLine={{ stroke: isFoxconn ? '#cbd5e1' : '#52525b' }}
-              tick={{
-                fontSize: 11,
-                fill: xAxisTickColor,
-                fontWeight: 800,
-              }}
-              dy={4}
-            />
+              {/* Trục X: Khung Giờ (Chữ đậm nét, màu sắc tối ưu theo theme) */}
+              <XAxis
+                dataKey="time"
+                interval={0}
+                padding={{ left: 14, right: 14 }}
+                tickLine={false}
+                axisLine={{ stroke: isFoxconn ? '#cbd5e1' : '#52525b' }}
+                tick={{
+                  fontSize: 11,
+                  fill: xAxisTickColor,
+                  fontWeight: 800,
+                }}
+                dy={4}
+              />
 
             {/* Trục Y trái: Output (Sản lượng) - Có width để không bị che khuất số */}
             <YAxis
@@ -242,6 +255,7 @@ export default function YieldOutputTrendWidget({ data = [] }) {
             />
           </ComposedChart>
         </ResponsiveContainer>
+        </div>
       </div>
 
       {/* Footer info: chữ hiển thị rõ nét tương ứng theo từng theme */}

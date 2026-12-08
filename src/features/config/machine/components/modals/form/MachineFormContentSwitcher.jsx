@@ -13,9 +13,10 @@ import TechnicalTabPlaceholder from './tabs/placeholders/TechnicalTabPlaceholder
  */
 export default function MachineFormContentSwitcher({
   activeTab,
-  machineName,
   formData = {},
   onChange,
+  onRefreshMachines,
+  onReloadSubConfigs,
   isFoxconn
 }) {
   const { t } = useTranslation('machine');
@@ -29,7 +30,6 @@ export default function MachineFormContentSwitcher({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col py-2 pr-1">
-      {/* Vùng hiển thị nội dung Tab được chọn - flex-1 min-h-0 overflow-hidden để bound height cho tab scroll */}
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
         {isMachineConfigTab ? (
           <MachineConfigTab
@@ -41,6 +41,7 @@ export default function MachineFormContentSwitcher({
           <MachineValidationKeysTab
             formData={formData}
             onChange={onChange}
+            onRefreshMachines={onRefreshMachines}
             isFoxconn={isFoxconn}
           />
         ) : isRoutingConfigsTab ? (
@@ -71,6 +72,8 @@ export default function MachineFormContentSwitcher({
           <MachineHistoryRestoreTab
             formData={formData}
             onChange={onChange}
+            onRefreshMachines={onRefreshMachines}
+            onReloadSubConfigs={onReloadSubConfigs}
             isFoxconn={isFoxconn}
           />
         ) : (

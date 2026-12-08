@@ -1,13 +1,4 @@
 import { useTranslation } from 'react-i18next';
-import {
-  SUGGESTED_CUSTOMERS,
-  SUGGESTED_FACTORIES,
-  SUGGESTED_FLOORS,
-  SUGGESTED_PRODUCT_NAMES,
-  SUGGESTED_PRODUCT_TYPES,
-  SUGGESTED_GROUPS,
-  SUGGESTED_STEPS
-} from '../constants/formModalConstants';
 
 export default function MachineFormLeftInputs({
   formData,
@@ -17,21 +8,20 @@ export default function MachineFormLeftInputs({
   submitButtonText,
   onClose,
   onSubmit,
+  isSubmitting = false,
   isFoxconn
 }) {
   const { t } = useTranslation('machine');
   const isEdit = mode === 'edit';
   const displaySubmitText = submitButtonText || (isEdit ? t('modals.form.btnUpdate') : t('modals.form.btnCreate'));
 
-  // Helper render text input field with optional datalist
+  // Helper render text input field
   const renderTextInput = ({
     name,
     label,
     placeholder,
     value,
     isRequired = false,
-    listId,
-    suggestions = [],
     isMono = false,
     type = 'text'
   }) => {
@@ -64,7 +54,6 @@ export default function MachineFormLeftInputs({
             value={value || ''}
             onChange={(e) => onChange(name, e.target.value)}
             placeholder={placeholder}
-            list={listId}
             className={`w-full px-3 py-2 rounded-xl text-xs transition-all outline-none border ${
               isMono ? 'font-mono' : ''
             } ${
@@ -76,14 +65,6 @@ export default function MachineFormLeftInputs({
             }`}
           />
         </div>
-
-        {listId && suggestions.length > 0 && (
-          <datalist id={listId}>
-            {suggestions.map((item) => (
-              <option key={item} value={item} />
-            ))}
-          </datalist>
-        )}
       </div>
     );
   };
@@ -110,9 +91,7 @@ export default function MachineFormLeftInputs({
           name: 'customer',
           label: t('modals.form.fields.customer'),
           placeholder: t('modals.form.fields.customerPlaceholder'),
-          value: formData.customer,
-          listId: 'customer-suggestions',
-          suggestions: SUGGESTED_CUSTOMERS
+          value: formData.customer
         })}
 
         {/* 2. Factory */}
@@ -120,9 +99,7 @@ export default function MachineFormLeftInputs({
           name: 'factory',
           label: t('modals.form.fields.factory'),
           placeholder: t('modals.form.fields.factoryPlaceholder'),
-          value: formData.factory,
-          listId: 'factory-suggestions',
-          suggestions: SUGGESTED_FACTORIES
+          value: formData.factory
         })}
 
         {/* 3. Floor */}
@@ -130,9 +107,7 @@ export default function MachineFormLeftInputs({
           name: 'floor',
           label: t('modals.form.fields.floor'),
           placeholder: t('modals.form.fields.floorPlaceholder'),
-          value: formData.floor,
-          listId: 'floor-suggestions',
-          suggestions: SUGGESTED_FLOORS
+          value: formData.floor
         })}
 
         {/* 4. Line */}
@@ -148,9 +123,7 @@ export default function MachineFormLeftInputs({
           name: 'productName',
           label: t('modals.form.fields.productName'),
           placeholder: t('modals.form.fields.productNamePlaceholder'),
-          value: formData.productName,
-          listId: 'prodname-suggestions',
-          suggestions: SUGGESTED_PRODUCT_NAMES
+          value: formData.productName
         })}
 
         {/* 6. Product Type */}
@@ -158,9 +131,7 @@ export default function MachineFormLeftInputs({
           name: 'productType',
           label: t('modals.form.fields.productType'),
           placeholder: t('modals.form.fields.productTypePlaceholder'),
-          value: formData.productType,
-          listId: 'prodtype-suggestions',
-          suggestions: SUGGESTED_PRODUCT_TYPES
+          value: formData.productType
         })}
 
         {/* 7. Group Name */}
@@ -168,9 +139,7 @@ export default function MachineFormLeftInputs({
           name: 'groupName',
           label: t('modals.form.fields.groupName'),
           placeholder: t('modals.form.fields.groupNamePlaceholder'),
-          value: formData.groupName,
-          listId: 'group-suggestions',
-          suggestions: SUGGESTED_GROUPS
+          value: formData.groupName
         })}
 
         {/* 8. Machine Name (*) */}
@@ -207,9 +176,7 @@ export default function MachineFormLeftInputs({
           name: 'step',
           label: t('modals.form.fields.step'),
           placeholder: t('modals.form.fields.stepPlaceholder'),
-          value: formData.step,
-          listId: 'step-suggestions',
-          suggestions: SUGGESTED_STEPS
+          value: formData.step
         })}
 
         {/* 12. Description */}
@@ -245,7 +212,8 @@ export default function MachineFormLeftInputs({
         <button
           type="button"
           onClick={onClose}
-          className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+          disabled={isSubmitting}
+          className={`px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
             isFoxconn
               ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
               : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border-zinc-700'
@@ -257,7 +225,8 @@ export default function MachineFormLeftInputs({
         <button
           type="button"
           onClick={onSubmit}
-          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md active:scale-[0.99] ${
+          disabled={isSubmitting}
+          className={`flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer shadow-md active:scale-[0.99] disabled:opacity-60 ${
             isFoxconn
               ? 'bg-[#002766] hover:bg-blue-900 text-white shadow-blue-900/20'
               : 'bg-[#76B900] hover:bg-[#86d400] text-black shadow-[0_0_15px_rgba(118,185,0,0.3)]'

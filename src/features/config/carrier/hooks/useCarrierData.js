@@ -1,17 +1,26 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
-  MOCK_CARRIERS,
   DEFAULT_CARRIER_TYPE_LIMITS,
   DEFAULT_AUTOLOCK_POLICY,
-  DEFAULT_LIFECYCLE_CONFIGS,
 } from '../mock/carrierMockData';
+import {
+  getCarrierRealtime,
+  getCarrierConfigs,
+  inspectCarrierApi,
+  lockCarrierApi,
+  unlockCarrierApi,
+  createCarrierConfig,
+  updateCarrierConfig,
+  toggleCarrierConfigActive,
+  deleteCarrierConfig,
+} from '../services/carrierApi';
 
 export default function useCarrierData() {
-  // Dữ liệu danh sách Carrier
-  const [carriers, setCarriers] = useState(MOCK_CARRIERS);
+  // Dữ liệu thật từ Backend API
+  const [carriers, setCarriers] = useState([]);
   const [carrierTypeLimits, setCarrierTypeLimits] = useState(DEFAULT_CARRIER_TYPE_LIMITS);
   const [autoLockPolicy, setAutoLockPolicy] = useState(DEFAULT_AUTOLOCK_POLICY);
-  const [lifecycleConfigs, setLifecycleConfigs] = useState(DEFAULT_LIFECYCLE_CONFIGS);
+  const [lifecycleConfigs, setLifecycleConfigs] = useState([]);
 
   // Bộ lọc
   const [searchCarrierCode, setSearchCarrierCode] = useState('');
@@ -23,9 +32,36 @@ export default function useCarrierData() {
   const [pageSize, setPageSize] = useState(20);
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Trạng thái refresh & thời gian
+  // Trạng thái loading / refresh / lỗi
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(new Date());
+  const [error, setError] = useState(null);
+
+  const loadAll = useCallback(async (signal) => {
+    setIsRefreshing(true);
+    setError(null);
+    try {
+      const [realtimeRes, configsRes] = await Promise.all([
+        getCarrierRealtime({}, { signal }),
+        getCarrierConfigs({}, { signal }),
+      ]);
+      setCarriers(realtimeRes?.items || []);
+      setLifecycleConfigs(Array.isArray(configsRes) ? configsRes : []);
+      setLastUpdated(new Date());
+    } catch (err) {
+      if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+        setError(err?.response?.data?.message || err?.message || 'Không thể tải dữ liệu Carrier từ server.');
+      }
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadAll(controller.signal);
+    return () => controller.abort();
+  }, [loadAll]);
 
   // Thống kê KPI tổng quan (toàn bộ hệ thống)
   const kpiStats = useMemo(() => {
@@ -42,19 +78,12 @@ export default function useCarrierData() {
       else if (c.status === 'LOCKED') locked += 1;
     });
 
-    return {
-      total,
-      normal,
-      warning,
-      inspection,
-      locked,
-    };
+    return { total, normal, warning, inspection, locked };
   }, [carriers]);
 
   // Lọc dữ liệu kết hợp
   const filteredCarriers = useMemo(() => {
     return carriers.filter((carrier) => {
-      // 1. Lọc theo mã khay (hoặc RFID)
       if (searchCarrierCode.trim()) {
         const query = searchCarrierCode.trim().toLowerCase();
         const codeMatch = carrier.carrierCode?.toLowerCase().includes(query);
@@ -62,7 +91,6 @@ export default function useCarrierData() {
         if (!codeMatch && !rfidMatch) return false;
       }
 
-      // 2. Lọc theo tên chuyền (hoặc trạm máy)
       if (searchLineName.trim()) {
         const query = searchLineName.trim().toLowerCase();
         const lineMatch = carrier.lineName?.toLowerCase().includes(query);
@@ -70,14 +98,12 @@ export default function useCarrierData() {
         if (!lineMatch && !stationMatch) return false;
       }
 
-      // 3. Lọc theo tên sản phẩm
       if (searchProductName.trim()) {
         const query = searchProductName.trim().toLowerCase();
         const productMatch = carrier.productName?.toLowerCase().includes(query);
         if (!productMatch) return false;
       }
 
-      // 4. Lọc theo trạng thái
       if (selectedStatus !== 'ALL' && carrier.status !== selectedStatus) {
         return false;
       }
@@ -89,8 +115,6 @@ export default function useCarrierData() {
   // Phân trang danh sách đã lọc
   const totalFiltered = filteredCarriers.length;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
-
-  // Tự động căn chỉnh trang khi kết quả lọc thay đổi
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
   const paginatedCarriers = useMemo(() => {
@@ -98,32 +122,10 @@ export default function useCarrierData() {
     return filteredCarriers.slice(startIndex, startIndex + pageSize);
   }, [filteredCarriers, safeCurrentPage, pageSize]);
 
-  // Hàm làm mới dữ liệu thời gian thực
+  // Làm mới dữ liệu thời gian thực
   const refreshData = useCallback(() => {
-    setIsRefreshing(true);
-    setTimeout(() => {
-      // Cập nhật lại thời gian trôi qua nhẹ để mô phỏng dữ liệu telemetry sống động
-      setCarriers((prev) =>
-        prev.map((item) => {
-          if (item.status === 'ACTIVE' && item.currentCycles < item.maxCycles) {
-            const addedCycles = Math.floor(Math.random() * 3);
-            const newCycles = Math.min(item.maxCycles, item.currentCycles + addedCycles);
-            const usage = Number(((newCycles / item.maxCycles) * 100).toFixed(1));
-            return {
-              ...item,
-              currentCycles: newCycles,
-              usagePercentage: usage,
-              status: usage >= 100 ? 'LOCKED' : usage >= 95 ? 'INSPECTION_REQUIRED' : usage >= 80 ? 'WARNING' : 'ACTIVE',
-              severity: usage >= 100 ? 'critical' : usage >= 95 ? 'urgent' : usage >= 80 ? 'warning' : 'normal',
-            };
-          }
-          return item;
-        })
-      );
-      setLastUpdated(new Date());
-      setIsRefreshing(false);
-    }, 400);
-  }, []);
+    return loadAll();
+  }, [loadAll]);
 
   // Đặt lại toàn bộ bộ lọc về mặc định
   const resetFilters = useCallback(() => {
@@ -135,114 +137,84 @@ export default function useCarrierData() {
   }, []);
 
   // Thao tác Khóa khay
-  const lockCarrier = useCallback((carrierId, reason = 'Khóa thủ công bởi Kỹ sư vận hành AutoLine.') => {
-    setCarriers((prev) =>
-      prev.map((c) =>
-        c.id === carrierId
-          ? {
-              ...c,
-              status: 'LOCKED',
-              severity: 'critical',
-              lockReason: reason,
-            }
-          : c
-      )
-    );
+  const lockCarrier = useCallback(async (carrierId, reason = 'Khóa thủ công bởi Kỹ sư vận hành AutoLine.') => {
+    const updated = await lockCarrierApi(carrierId, { reason });
+    if (updated) {
+      setCarriers((prev) => prev.map((c) => (c.id === carrierId ? updated : c)));
+    }
+    return updated;
   }, []);
 
   // Thao tác Mở khóa khay
-  const unlockCarrier = useCallback((carrierId) => {
-    setCarriers((prev) =>
-      prev.map((c) => {
-        if (c.id === carrierId) {
-          const usage = Number(((c.currentCycles / c.maxCycles) * 100).toFixed(1));
-          const newStatus = usage >= 95 ? 'INSPECTION_REQUIRED' : usage >= 80 ? 'WARNING' : 'ACTIVE';
-          const newSeverity = usage >= 95 ? 'urgent' : usage >= 80 ? 'warning' : 'normal';
-          return {
-            ...c,
-            status: newStatus,
-            severity: newSeverity,
-            lockReason: null,
-          };
-        }
-        return c;
-      })
-    );
+  const unlockCarrier = useCallback(async (carrierId, reason = 'Mở khóa thủ công sau kiểm tra.') => {
+    const updated = await unlockCarrierApi(carrierId, { reason });
+    if (updated) {
+      setCarriers((prev) => prev.map((c) => (c.id === carrierId ? updated : c)));
+    }
+    return updated;
   }, []);
 
   // Thao tác Kiểm định khay & Reset chu kỳ
-  const inspectCarrier = useCallback((carrierId, inspectionData) => {
-    setCarriers((prev) =>
-      prev.map((c) => {
-        if (c.id === carrierId) {
-          const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 16);
-          const shouldReset = Boolean(inspectionData.resetCycles);
-          const newCycles = shouldReset ? 0 : c.currentCycles;
-          const usage = Number(((newCycles / c.maxCycles) * 100).toFixed(1));
-          return {
-            ...c,
-            hoursSinceLastInspection: 0,
-            lastInspectionDate: nowStr,
-            lastInspector: inspectionData.inspector || 'QC-Inspector',
-            coplanarityDeviation: inspectionData.coplanarity || 0.02,
-            currentCycles: newCycles,
-            usagePercentage: usage,
-            status: usage >= 100 ? 'LOCKED' : usage >= 95 ? 'INSPECTION_REQUIRED' : usage >= 80 ? 'WARNING' : 'ACTIVE',
-            severity: usage >= 100 ? 'critical' : usage >= 95 ? 'urgent' : usage >= 80 ? 'warning' : 'normal',
-            lockReason: null,
-          };
-        }
-        return c;
-      })
-    );
+  const inspectCarrier = useCallback(async (carrierId, inspectionData) => {
+    const updated = await inspectCarrierApi(carrierId, inspectionData);
+    if (updated) {
+      setCarriers((prev) => prev.map((c) => (c.id === carrierId ? updated : c)));
+    }
+    return updated;
   }, []);
 
-  // Cập nhật cấu hình loại khay
   const updateCarrierTypeLimits = useCallback((newLimits) => {
     setCarrierTypeLimits(newLimits);
   }, []);
 
-  // Cập nhật chính sách tự động khóa
   const updateAutoLockPolicy = useCallback((newPolicy) => {
     setAutoLockPolicy(newPolicy);
   }, []);
 
   // ---- Lifecycle Configs CRUD ----
-  const addLifecycleConfig = useCallback((newConfig) => {
-    const id = `LC-${String(Date.now()).slice(-5)}`;
-    setLifecycleConfigs((prev) => [...prev, { ...newConfig, id }]);
+  const refreshLifecycleConfigs = useCallback(async () => {
+    const configs = await getCarrierConfigs();
+    setLifecycleConfigs(Array.isArray(configs) ? configs : []);
   }, []);
 
-  const updateLifecycleConfig = useCallback((id, updated) => {
-    setLifecycleConfigs((prev) =>
-      prev.map((cfg) => (cfg.id === id ? { ...cfg, ...updated } : cfg))
-    );
+  const addLifecycleConfig = useCallback(async (newConfig) => {
+    const created = await createCarrierConfig(newConfig);
+    if (created) {
+      setLifecycleConfigs((prev) => [created, ...prev]);
+    }
+    return created;
   }, []);
 
-  const deleteLifecycleConfig = useCallback((id) => {
+  const updateLifecycleConfig = useCallback(async (id, updated) => {
+    const saved = await updateCarrierConfig(id, updated);
+    if (saved) {
+      setLifecycleConfigs((prev) => prev.map((cfg) => (cfg.id === id ? saved : cfg)));
+    }
+    return saved;
+  }, []);
+
+  const deleteLifecycleConfig = useCallback(async (id) => {
+    await deleteCarrierConfig(id);
     setLifecycleConfigs((prev) => prev.filter((cfg) => cfg.id !== id));
   }, []);
 
-  const toggleLifecycleConfigActive = useCallback((id) => {
-    setLifecycleConfigs((prev) =>
-      prev.map((cfg) => (cfg.id === id ? { ...cfg, isActive: !cfg.isActive } : cfg))
-    );
-  }, []);
-
-  const refreshLifecycleConfigs = useCallback(() => {
-    setLifecycleConfigs([...DEFAULT_LIFECYCLE_CONFIGS]);
+  const toggleLifecycleConfigActive = useCallback(async (id) => {
+    const toggled = await toggleCarrierConfigActive(id);
+    if (toggled) {
+      setLifecycleConfigs((prev) => prev.map((cfg) => (cfg.id === id ? toggled : cfg)));
+    }
+    return toggled;
   }, []);
 
   return {
-    // Dữ liệu
     carriers,
     filteredCarriers,
     paginatedCarriers,
     carrierTypeLimits,
     autoLockPolicy,
     kpiStats,
+    error,
 
-    // Bộ lọc
     searchCarrierCode,
     setSearchCarrierCode,
     searchLineName,
@@ -253,7 +225,6 @@ export default function useCarrierData() {
     setSelectedStatus,
     resetFilters,
 
-    // Phân trang
     pageSize,
     setPageSize: (size) => {
       setPageSize(size);
@@ -264,19 +235,16 @@ export default function useCarrierData() {
     totalPages,
     totalFiltered,
 
-    // Làm mới
     isRefreshing,
     lastUpdated,
     refreshData,
 
-    // Thao tác
     lockCarrier,
     unlockCarrier,
     inspectCarrier,
     updateCarrierTypeLimits,
     updateAutoLockPolicy,
 
-    // Lifecycle Configs CRUD
     lifecycleConfigs,
     addLifecycleConfig,
     updateLifecycleConfig,

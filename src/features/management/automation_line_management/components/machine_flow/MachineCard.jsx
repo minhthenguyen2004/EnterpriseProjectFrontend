@@ -33,9 +33,9 @@ export default function MachineCard({ machine, index, onSelect }) {
       title={t('management.machineFlow.cardClickTooltip')}
     >
       <div>
-        {/* Header Thẻ Máy: Số trạm & Badge Trạng thái */}
+        {/* Header Thẻ Máy: Machine Name (trái) & Badge Trạng thái (phải) */}
         <div className="flex items-center justify-between gap-1.5 mb-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             <span
               className={`w-5 h-5 rounded-md text-[9px] font-bold flex items-center justify-center shrink-0 ${
                 isFoxconn ? 'bg-slate-100 text-[#002766]' : 'bg-zinc-800 text-[#76B900]'
@@ -43,15 +43,18 @@ export default function MachineCard({ machine, index, onSelect }) {
             >
               #{index + 1}
             </span>
-            <span className={`text-[10px] font-bold tracking-tight truncate ${isFoxconn ? 'text-slate-500' : 'text-white'}`}>
-              {machine.stationNo}
+            <span
+              className={`text-[10px] font-bold tracking-tight truncate ${isFoxconn ? 'text-slate-600' : 'text-zinc-200'}`}
+              title={machine.machineName || machine.name || machine.stationNo}
+            >
+              {machine.machineName || machine.name || machine.stationNo}
             </span>
           </div>
 
           <MachineStatusBadge status={machine.status} />
         </div>
 
-        {/* Tên máy & Model: Tự động xuống dòng khi text dài (đồng bộ với MachineStatusRectCard) */}
+        {/* Tên máy & Host Name: Tự động xuống dòng khi text dài */}
         <div className="mb-2.5 space-y-0.5">
           <h4
             className={`text-sm font-black tracking-tight leading-snug wrap-break-word whitespace-normal line-clamp-2 ${
@@ -61,14 +64,14 @@ export default function MachineCard({ machine, index, onSelect }) {
           >
             {machine.name}
           </h4>
-          <p
-            className={`text-[10px] font-medium leading-tight wrap-break-word whitespace-normal opacity-70 ${
+          {/* <p
+            className={`text-[10px] font-mono font-medium leading-tight wrap-break-word whitespace-normal opacity-75 ${
               isFoxconn ? 'text-slate-500' : 'text-zinc-400'
             }`}
-            title={machine.model}
+            title={machine.hostName || machine.model}
           >
-            {machine.model}
-          </p>
+            {machine.hostName || machine.model}
+          </p> */}
         </div>
 
         {/* Khối Input/Output & NG/Yield xếp theo hàng dọc */}
@@ -78,6 +81,22 @@ export default function MachineCard({ machine, index, onSelect }) {
           ngCount={machine.ngCount}
           yieldRate={machine.yieldRate}
         />
+      </div>
+
+      {/* Cuối thẻ: Product Type trong khung căn giữa */}
+      <div
+        className={`mt-2.5 px-2.5 py-1.5 rounded-lg border flex items-center justify-center text-center ${
+          isFoxconn
+            ? 'bg-slate-50/90 border-slate-200/80 text-slate-600'
+            : 'bg-zinc-950/60 border-zinc-800 text-zinc-300'
+        }`}
+      >
+        <span
+          className="text-[10px] font-bold tracking-tight truncate"
+          title={machine.productType || 'N/A'}
+        >
+          {machine.productType || '—'}
+        </span>
       </div>
     </div>
   );

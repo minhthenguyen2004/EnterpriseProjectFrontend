@@ -531,7 +531,7 @@
       "RUN": "ĐANG CHẠY",
       "IDLE": "CHỜ PHÔI",
       "STOP": "TẠM DỪNG",
-      "ERROR": "BÁO LỖI"
+      "ERROR": "ERROR"
     },
     "analytics": {
       "topErrorsTitle": "1. TOP ERROR CODES (MÃ LỖI)",

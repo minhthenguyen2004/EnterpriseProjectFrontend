@@ -7,11 +7,14 @@ import {
   STATUS_BADGE_CONFIG,
 } from '../../constants/actionLogsConstants';
 
+
 /**
  * ActionLogsTable
  * Bảng hiển thị danh sách nhật ký kiểm toán, lọc số dòng & điều khiển phân trang.
  * Các cột: ID, Thời gian, Người thực hiện, Hành động, Bảng đích, Mục tiêu, Mô tả chi tiết, Trạng thái, Thao tác.
  */
+
+
 export default function ActionLogsTable({
   logs,
   pageSize,

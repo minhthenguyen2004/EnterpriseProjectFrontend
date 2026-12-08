@@ -1,21 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
-import { LINES, PRODUCT_TYPES } from '../../data/autolineMockData';
 import DateTimeFilterGroup from './DateTimeFilterGroup';
-
-const POPULAR_SUGGESTIONS = [
-  'NVIDIA HGX H100',
-  'NVIDIA HGX B200',
-  'GB200 NVL72',
-  'NVLink Switch Blade',
-  'Titanium Power Shelf',
-];
 
 export default function AutolineFilterDrawer({
   isOpen,
   onClose,
   filter,
+  filterOptions = { lines: [], productTypes: [] },
   onApplyFilter,
   onResetFilter,
 }) {
@@ -25,6 +17,10 @@ export default function AutolineFilterDrawer({
 
   // State tạm trong drawer trước khi nhấn "Áp Dụng"
   const [draftFilter, setDraftFilter] = useState(filter);
+
+  useEffect(() => {
+    setDraftFilter(filter);
+  }, [filter, isOpen]);
 
   const handleUpdateDraft = (changes) => {
     setDraftFilter((prev) => ({ ...prev, ...changes }));
@@ -147,9 +143,9 @@ export default function AutolineFilterDrawer({
                   : 'bg-zinc-800 border-zinc-700 text-white'
               }`}
             >
-              {LINES.map((line) => (
+              {(filterOptions.lines || []).map((line) => (
                 <option key={line.id} value={line.id} className="text-black">
-                  {line.name}
+                  {line.factory ? `${line.name} (${line.factory})` : line.name}
                 </option>
               ))}
             </select>
@@ -169,8 +165,8 @@ export default function AutolineFilterDrawer({
                   : 'bg-zinc-800 border-zinc-700 text-white'
               }`}
             >
-              {PRODUCT_TYPES.map((type) => (
-                <option key={type.id} value={type.id} className="text-black">
+              {(filterOptions.productTypes || [{ id: 'all', name: 'All' }]).map((type) => (
+                <option key={type.id} value={type.id} className={`${isFoxconn ? "text-black" : "text-white"}`}>
                   {type.id === 'all' ? t('management.filterDrawer.allProductTypes') : type.name}
                 </option>
               ))}

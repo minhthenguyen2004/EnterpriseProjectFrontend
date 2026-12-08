@@ -46,7 +46,7 @@ export const MACHINE_STATUS_CONFIG = {
     glowNvidia: 'shadow-none',
   },
   ERROR: {
-    label: 'ERROR / ALARM',
+    label: 'ERROR',
     shortLabel: 'ERROR',
     color: 'rose',
     textFoxconn: 'text-rose-700',
@@ -93,9 +93,6 @@ export const STATUS_FILTER_OPTIONS = [
 ];
 
 export const DEFAULT_FILTERS = {
-  factoryId: 'all',
-  floorId: 'all',
-  areaId: 'all',
+  productType: 'all',
   status: 'all',
-  searchQuery: '',
 };

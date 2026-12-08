@@ -46,21 +46,21 @@ export default function MachineConfigTableRow({
       }`}
     >
       {/* 1. Customer */}
-      <td className="px-3.5 py-3 whitespace-nowrap">
-        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border tracking-wide ${getCustomerBadge(machine.customer)}`}>
+      <td className="px-2 py-2 whitespace-nowrap">
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold border tracking-wide ${getCustomerBadge(machine.customer)}`}>
           {machine.customer}
         </span>
       </td>
 
       {/* 2. Factory */}
-      <td className="px-3.5 py-3 whitespace-nowrap text-xs font-medium">
-        <span className="truncate max-w-40 inline-block" title={machine.factory}>
+      <td className="px-2 py-2 whitespace-nowrap text-xs font-medium">
+        <span className="truncate max-w-28 inline-block" title={machine.factory}>
           {machine.factory}
         </span>
       </td>
 
       {/* 3. Floor */}
-      <td className="px-3.5 py-3 whitespace-nowrap text-xs text-center">
+      <td className="px-2 py-2 whitespace-nowrap text-xs text-center">
         <span className={`px-2 py-0.5 rounded-md font-bold text-[11px] border ${
           isFoxconn
             ? 'bg-slate-100 border-slate-200 text-slate-700'
@@ -71,38 +71,52 @@ export default function MachineConfigTableRow({
       </td>
 
       {/* 4. Product Name */}
-      <td className="px-3.5 py-3 whitespace-nowrap text-xs font-semibold">
-        <span className="truncate max-w-40 inline-block" title={machine.productName}>
+      <td className="px-2 py-2 whitespace-nowrap text-xs font-semibold">
+        <span className="truncate max-w-32 inline-block" title={machine.productName}>
           {machine.productName}
         </span>
       </td>
 
       {/* 5. Product Type */}
-      <td className={`px-3.5 py-3 whitespace-nowrap text-xs ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
-        <span className="truncate max-w-40 inline-block" title={machine.productType}>
+      <td className={`px-2 py-2 whitespace-nowrap text-xs ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
+        <span className="truncate max-w-32 inline-block" title={machine.productType}>
           {machine.productType}
         </span>
       </td>
 
       {/* 6. Line Name */}
-      <td className="px-3.5 py-3 whitespace-nowrap text-xs font-semibold">
+      <td className="px-2 py-2 whitespace-nowrap text-xs font-semibold">
         <div className="flex items-center gap-1.5">
-          <span className={`w-1.5 h-1.5 rounded-full ${machine.isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-          <span className="truncate max-w-42.5" title={machine.lineName}>
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${machine.isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+          <span className="truncate max-w-32" title={machine.lineName}>
             {machine.lineName}
           </span>
         </div>
       </td>
 
-      {/* 7. Step */}
-      <td className="px-3.5 py-3 whitespace-nowrap text-xs">
-        <span className={`truncate max-w-42.5 inline-block ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'} font-medium`} title={machine.step}>
-          {machine.step}
-        </span>
+      {/* 7. Step (chỉ số) + badge SFC nếu tổng hợp dữ liệu gửi lên SFC */}
+      <td className="px-2 py-2 whitespace-nowrap text-xs">
+        <div className="flex items-center gap-1.5">
+          <span className={`font-mono font-bold ${isFoxconn ? 'text-slate-800' : 'text-zinc-100'}`} title={String(machine.step)}>
+            {machine.step}
+          </span>
+          {machine.isSfcStation && (
+            <span
+              className={`px-1.5 py-0.5 rounded text-[10px] font-black tracking-wide border ${
+                isFoxconn
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                  : 'bg-[#76B900]/20 text-[#76B900] border-[#76B900]/40'
+              }`}
+              title="Máy tổng hợp dữ liệu gửi lên SFC"
+            >
+              SFC
+            </span>
+          )}
+        </div>
       </td>
 
       {/* 8. Keys */}
-      <td className="px-3.5 py-3 whitespace-nowrap font-mono text-[11px] font-bold">
+      <td className="px-2 py-2 whitespace-nowrap font-mono text-[11px] font-bold">
         <span className={`px-2 py-0.5 rounded border ${
           isFoxconn
             ? 'bg-amber-50/60 text-amber-800 border-amber-200'
@@ -113,28 +127,23 @@ export default function MachineConfigTableRow({
       </td>
 
       {/* 9. Group Name */}
-      <td className={`px-3.5 py-3 whitespace-nowrap text-xs ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
-        <span className="truncate max-w-42.5 inline-block" title={machine.groupName}>
+      <td className={`px-2 py-2 whitespace-nowrap text-xs ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
+        <span className="truncate max-w-32 inline-block" title={machine.groupName}>
           {machine.groupName}
         </span>
       </td>
 
       {/* 10. Machine Name */}
-      <td className="px-3.5 py-3 whitespace-nowrap text-xs font-black">
-        <div className="flex items-center gap-2">
-          <span className="truncate max-w-47.5" title={machine.machineName}>
+      <td className="px-2 py-2 whitespace-nowrap text-xs font-black">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate max-w-36" title={machine.machineName}>
             {machine.machineName}
           </span>
-          {!machine.isActive && (
-            <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-500 font-bold uppercase">
-              {t('modals.detail.statusStandby')}
-            </span>
-          )}
         </div>
       </td>
 
       {/* 11. IP Address */}
-      <td className="px-3.5 py-3 whitespace-nowrap font-mono font-bold text-xs">
+      <td className="px-2 py-2 whitespace-nowrap font-mono font-bold text-xs">
         <span className={`px-2 py-0.5 rounded ${
           isFoxconn
             ? 'bg-blue-50 text-blue-700'
@@ -145,14 +154,14 @@ export default function MachineConfigTableRow({
       </td>
 
       {/* 12. Host Name */}
-      <td className={`px-3.5 py-3 whitespace-nowrap font-bold text-[11px] ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
-        <span className="truncate max-w-42.5 inline-block" title={machine.hostName}>
+      <td className={`px-2 py-2 whitespace-nowrap font-bold text-[11px] ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
+        <span className="truncate max-w-32 inline-block" title={machine.hostName}>
           {machine.hostName}
         </span>
       </td>
 
       {/* 13. Actions Column: 3 Functional Buttons */}
-      <td className="px-3.5 py-3 whitespace-nowrap text-center">
+      <td className="px-2 py-2 whitespace-nowrap text-center">
         <div className="flex items-center justify-center gap-1">
           {/* View Details Button */}
           <button

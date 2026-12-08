@@ -48,7 +48,7 @@
       "editTooltip": "Edit configuration",
       "deleteTooltip": "Delete machine from configuration"
     },
-    "resetFilterBtn": "⟲ Reset",
+    "resetFilterBtn": "Reset",
     "resetFilterTitle": "Reset all filters across all columns and search",
     "actionFilterTitle": "Filter rows by action status (Details / Edit / Delete)",
     "actionFilterMenuHeader": "Column Action Filter",
@@ -113,9 +113,11 @@
     },
     "detail": {
       "category": "MACHINE TELEMETRY & CONFIG",
+      "tagId": "ID #{{id}}",
       "statusOnline": "● Operational (Online)",
       "statusStandby": "○ Standby / Maintenance",
       "sec1Title": "1. Identification & Network Connectivity",
+      "machineName": "Machine Name:",
       "stationCode": "Station Code:",
       "stationIp": "IP Address:",
       "hostName": "Host Name:",
@@ -127,11 +129,15 @@
       "sequenceOrder": "Station Order:",
       "stationNum": "Station #{{num}}",
       "groupName": "Machine Group:",
-      "sec3Title": "3. Process Step & Target Metrics",
+      "sec3Title": "3. Product, Process Step & SFC Config",
       "productName": "Product Name:",
       "productType": "Product Type:",
-      "keys": "Station Keys / Keyparts:",
+      "keys": "Station Keys:",
       "step": "Process Step:",
+      "sfcFlagBadge": "SFC Station",
+      "secFlagsTitle": "Operational Flags:",
+      "flagEnabled": "On",
+      "flagDisabled": "Off",
       "targetUph": "Target UPH:",
       "targetCycleTime": "Target Cycle Time:",
       "targetUpd": "Target UPD:",
@@ -627,6 +633,8 @@
       "floorLabel": "Workshop Floor:",
       "areaLabel": "Production Area:",
       "statusLabel": "Operating Status:",
+      "productTypeLabel": "Product Type:",
+      "allProductTypes": "All Product Types",
       "factories": {
         "all": "All Factories",
         "factory_01": "F01 Plant - Que Vo Industrial Park (Bac Ninh)",
@@ -686,6 +694,8 @@
       "ipTooltip": "IP Address",
       "copyIp": "Copy IP",
       "copiedIp": "Copied",
+      "productTypeLabel": "Product Type:",
+      "productTypeTooltip": "Product Type: {{productType}}",
       "programTooltip": "Recipe/Program: {{program}}",
       "areaTooltip": "Area: {{area}}",
       "locationTooltip": "Location: {{location}}"
@@ -694,7 +704,7 @@
       "RUN": "RUNNING",
       "IDLE": "IDLE",
       "STOP": "STOPPED",
-      "ERROR": "ERROR / ALARM"
+      "ERROR": "ERROR"
     }
   }
 }

@@ -4,6 +4,7 @@ import useTheme from '../../../../../hooks/useTheme';
 export default function MachineDeleteConfirmModal({
   isOpen,
   machine,
+  isSubmitting = false,
   onClose,
   onConfirmDelete
 }) {
@@ -59,7 +60,8 @@ export default function MachineDeleteConfirmModal({
             <button
               type="button"
               onClick={onClose}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+              disabled={isSubmitting}
+              className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                 isFoxconn
                   ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
                   : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border-zinc-700'
@@ -71,7 +73,8 @@ export default function MachineDeleteConfirmModal({
             <button
               type="button"
               onClick={onConfirmDelete}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-md shadow-rose-600/30 cursor-pointer active:scale-95"
+              disabled={isSubmitting}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition-all shadow-md shadow-rose-600/30 cursor-pointer active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {t('modals.delete.btnConfirm')}
             </button>

@@ -1,114 +1,49 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
-  DEFAULT_MACHINE_SCREW_CONFIGS,
-  DEFAULT_MACHINE_PRESSFIT_CONFIGS,
-  DEFAULT_MACHINE_AUDIT_LOGS
-} from '../constants/formModalConstants';
-
-export const DEFAULT_MACHINE_VALIDATION_KEYS = [
-  {
-    id: 1,
-    step: 'ST01',
-    keyName: 'BARCODE_MAIN',
-    displayName: 'Mã vạch Mainboard',
-    valueType: 'string',
-    isRequired: true,
-    isBypass: false,
-    isVerify: true,
-    isSfcKeyPart: true,
-    isActive: true
-  },
-  {
-    id: 2,
-    step: 'ST01',
-    keyName: 'MAC_ADDRESS',
-    displayName: 'Địa chỉ MAC Card Mạng',
-    valueType: 'string',
-    isRequired: true,
-    isBypass: false,
-    isVerify: false,
-    isSfcKeyPart: true,
-    isActive: true
-  },
-  {
-    id: 3,
-    step: 'ST01',
-    keyName: 'TORQUE_SCREW_01',
-    displayName: 'Lực siết ốc vị trí #1',
-    valueType: 'double',
-    isRequired: false,
-    isBypass: true,
-    isVerify: false,
-    isSfcKeyPart: false,
-    isActive: true
-  }
-];
-
-const DEFAULT_ROUTING_CONFIGS = [
-  {
-    id: 1,
-    product: 'NVIDIA HGX B200',
-    line: 'Line 01 - High-Speed SMT',
-    step: 'ST01',
-    twinStep: 11,
-    mode: 0,
-    allowCarrierSwap: true,
-    isPicker: true,
-    sfcTriggerStep: null,
-    isActive: true
-  },
-  {
-    id: 2,
-    product: 'NVIDIA HGX B200',
-    line: 'Line 01 - High-Speed SMT',
-    step: 'ST01',
-    twinStep: 12,
-    mode: 0,
-    allowCarrierSwap: false,
-    isPicker: false,
-    sfcTriggerStep: null,
-    isActive: true
-  }
-];
+  getValidationKeys,
+  getRoutingConfigs,
+  getUphConfig,
+  getScrewConfigs,
+  getPressfitConfigs,
+  getMachineHistory,
+} from '../../../../services/machineConfigApi';
 
 export const DEFAULT_MACHINE_FORM_STATE = {
-  customer: 'NVIDIA',
-  factory: 'Nhà máy F01 - Bắc Ninh',
-  floor: '1F',
-  line: 'Line 01 - High-Speed SMT',
-  lineName: 'Line 01 - High-Speed SMT',
-  productName: 'NVIDIA HGX B200',
-  productType: 'AI GPU Accelerator Board',
-  groupName: 'SMT Surface Mount Group A',
+  customer: '',
+  factory: '',
+  floor: '',
+  line: '',
+  lineName: '',
+  productName: '',
+  productType: '',
+  groupName: '',
   machineName: '',
   stationIp: '',
   hostName: '',
-  step: 'ST01 - Solder Paste Printing (SPP)',
+  step: '',
   description: '',
-  stationCode: '',
-  sequenceOrder: 1,
   targetUph: 120,
   targetCycleTime: 30.0,
   warningTolerance: 5.0,
   enableUphMonitoring: true,
   isActive: true,
-  isAutoLine: true,
-  isSfcPreCheck: true,
-  isSfcStation: true,
+  isAutoLine: false,
+  isSfcPreCheck: false,
+  isSfcStation: false,
   sendSfcOnPassOnly: false,
-  allowFailPassThrough: true,
-  validationKeys: DEFAULT_MACHINE_VALIDATION_KEYS,
-  stepRouting: { mainKey: 'BARCODE_MAIN', mode: 0 },
-  routingConfigs: DEFAULT_ROUTING_CONFIGS,
+  allowFailPassThrough: false,
+  validationKeys: [],
+  stepRouting: { mainKey: '', mode: 0 },
+  routingConfigs: [],
   uphConfig: {
     targetUph: 120,
     targetCycleTime: 30.0,
     warningTolerance: 5.0,
-    enableUphMonitoring: true
+    enableUphMonitoring: true,
   },
-  screwConfigs: DEFAULT_MACHINE_SCREW_CONFIGS,
-  pressfitConfigs: DEFAULT_MACHINE_PRESSFIT_CONFIGS,
-  auditLogs: DEFAULT_MACHINE_AUDIT_LOGS
+  screwConfigs: [],
+  pressfitConfigs: [],
+  auditLogs: [],
 };
 
 const IP_REGEX = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
@@ -119,35 +54,15 @@ const buildInitialFormState = (initialData, isEdit) => {
   return {
     ...DEFAULT_MACHINE_FORM_STATE,
     ...initialData,
-    line: initialData.line || initialData.lineName || DEFAULT_MACHINE_FORM_STATE.line,
-    lineName: initialData.lineName || initialData.line || DEFAULT_MACHINE_FORM_STATE.lineName,
-    validationKeys:
-      Array.isArray(initialData.validationKeys) && initialData.validationKeys.length > 0
-        ? initialData.validationKeys
-        : DEFAULT_MACHINE_VALIDATION_KEYS,
+    line: initialData.line || initialData.lineName || '',
+    lineName: initialData.lineName || initialData.line || '',
+    validationKeys: Array.isArray(initialData.validationKeys) ? initialData.validationKeys : [],
     stepRouting: initialData.stepRouting || DEFAULT_MACHINE_FORM_STATE.stepRouting,
-    routingConfigs:
-      Array.isArray(initialData.routingConfigs) && initialData.routingConfigs.length > 0
-        ? initialData.routingConfigs
-        : DEFAULT_ROUTING_CONFIGS,
-    uphConfig: initialData.uphConfig || {
-      targetUph: initialData.targetUph ?? DEFAULT_MACHINE_FORM_STATE.targetUph,
-      targetCycleTime: initialData.targetCycleTime ?? DEFAULT_MACHINE_FORM_STATE.targetCycleTime,
-      warningTolerance: initialData.warningTolerance ?? 5.0,
-      enableUphMonitoring: initialData.enableUphMonitoring ?? true
-    },
-    screwConfigs:
-      Array.isArray(initialData.screwConfigs) && initialData.screwConfigs.length > 0
-        ? initialData.screwConfigs
-        : DEFAULT_MACHINE_SCREW_CONFIGS,
-    pressfitConfigs:
-      Array.isArray(initialData.pressfitConfigs) && initialData.pressfitConfigs.length > 0
-        ? initialData.pressfitConfigs
-        : DEFAULT_MACHINE_PRESSFIT_CONFIGS,
-    auditLogs:
-      Array.isArray(initialData.auditLogs) && initialData.auditLogs.length > 0
-        ? initialData.auditLogs
-        : DEFAULT_MACHINE_AUDIT_LOGS
+    routingConfigs: Array.isArray(initialData.routingConfigs) ? initialData.routingConfigs : [],
+    uphConfig: initialData.uphConfig || DEFAULT_MACHINE_FORM_STATE.uphConfig,
+    screwConfigs: Array.isArray(initialData.screwConfigs) ? initialData.screwConfigs : [],
+    pressfitConfigs: Array.isArray(initialData.pressfitConfigs) ? initialData.pressfitConfigs : [],
+    auditLogs: Array.isArray(initialData.auditLogs) ? initialData.auditLogs : [],
   };
 };
 
@@ -156,11 +71,91 @@ export default function useMachineConfigForm({ isOpen, isEdit, initialData, onSu
   const [errors, setErrors] = useState({});
   const [activeTab, setActiveTab] = useState('machine-config');
 
+  const loadSubConfigs = useCallback(async (machineId) => {
+    if (!machineId) return;
+    const [
+      keysRes,
+      routingRes,
+      uphRes,
+      screwRes,
+      pressfitRes,
+      historyRes,
+    ] = await Promise.allSettled([
+      getValidationKeys(machineId),
+      getRoutingConfigs(machineId),
+      getUphConfig(machineId),
+      getScrewConfigs(machineId),
+      getPressfitConfigs(machineId),
+      getMachineHistory(machineId),
+    ]);
+
+    setFormData((prev) => {
+      if (prev.id !== machineId) return prev;
+      const next = { ...prev };
+      if (keysRes.status === 'fulfilled' && Array.isArray(keysRes.value)) {
+        next.validationKeys = keysRes.value;
+      }
+      if (routingRes.status === 'fulfilled' && routingRes.value) {
+        next.stepRouting = routingRes.value.stepRouting || next.stepRouting;
+        next.routingConfigs = Array.isArray(routingRes.value.routingConfigs)
+          ? routingRes.value.routingConfigs
+          : [];
+      }
+      if (uphRes.status === 'fulfilled' && uphRes.value) {
+        const uph = {
+          targetUph: uphRes.value.targetUph ?? 120,
+          targetCycleTime: Number(uphRes.value.targetCycleTime ?? 30.0),
+          warningTolerance: Number(uphRes.value.warningTolerance ?? 5.0),
+          enableUphMonitoring: uphRes.value.enableUphMonitoring ?? true,
+        };
+        next.uphConfig = uph;
+        next.targetUph = uph.targetUph;
+        next.targetCycleTime = uph.targetCycleTime;
+        next.warningTolerance = uph.warningTolerance;
+        next.enableUphMonitoring = uph.enableUphMonitoring;
+      }
+      if (screwRes.status === 'fulfilled' && Array.isArray(screwRes.value)) {
+        next.screwConfigs = screwRes.value;
+      }
+      if (pressfitRes.status === 'fulfilled' && Array.isArray(pressfitRes.value)) {
+        next.pressfitConfigs = pressfitRes.value;
+      }
+      if (historyRes.status === 'fulfilled' && Array.isArray(historyRes.value)) {
+        next.auditLogs = historyRes.value;
+      }
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     setFormData(buildInitialFormState(initialData, isEdit));
     setErrors({});
-    setActiveTab('machine-config');
+    if (!isOpen) {
+      setActiveTab('machine-config');
+    }
   }, [initialData, isEdit, isOpen]);
+
+  useEffect(() => {
+    if (isOpen && isEdit && initialData?.id) {
+      loadSubConfigs(initialData.id);
+    }
+  }, [isOpen, isEdit, initialData?.id, loadSubConfigs]);
+
+  useEffect(() => {
+    const normalizedKeys = (formData.validationKeys || []).map((k) =>
+      String(k?.keyName || k?.displayName || '').trim().toUpperCase().replace(/_/g, ' ')
+    );
+    const hasScrewKey = normalizedKeys.some((k) => k === 'SCREW DATA');
+    const hasPressfitKey = normalizedKeys.some((k) => k === 'PRESSFIT DATA');
+
+    if (!formData.isAutoLine && activeTab !== 'machine-config') {
+      setActiveTab('machine-config');
+    } else if (activeTab === 'screw-config' && !hasScrewKey) {
+      setActiveTab('machine-config');
+    } else if (activeTab === 'pressfit-config' && !hasPressfitKey) {
+      setActiveTab('machine-config');
+    }
+  }, [formData.isAutoLine, formData.validationKeys, activeTab]);
 
   const validate = useCallback(() => {
     const errs = {};
@@ -198,9 +193,6 @@ export default function useMachineConfigForm({ isOpen, isEdit, initialData, onSu
       const finalData = {
         ...formData,
         lineName: formData.lineName || formData.line,
-        stationCode:
-          formData.stationCode?.trim() ||
-          `MC-${formData.machineName.replace(/\s+/g, '-').slice(0, 8).toUpperCase()}`,
         validationKeys: Array.isArray(formData.validationKeys) ? formData.validationKeys : [],
         stepRouting: formData.stepRouting || { mainKey: 'BARCODE_MAIN', mode: 0 },
         routingConfigs: Array.isArray(formData.routingConfigs) ? formData.routingConfigs : [],
@@ -213,8 +205,8 @@ export default function useMachineConfigForm({ isOpen, isEdit, initialData, onSu
           targetUph: formData.targetUph ?? 120,
           targetCycleTime: formData.targetCycleTime ?? 30.0,
           warningTolerance: formData.warningTolerance ?? 5.0,
-          enableUphMonitoring: formData.enableUphMonitoring ?? true
-        }
+          enableUphMonitoring: formData.enableUphMonitoring ?? true,
+        },
       };
 
       onSubmit(finalData);
@@ -228,7 +220,7 @@ export default function useMachineConfigForm({ isOpen, isEdit, initialData, onSu
     activeTab,
     setActiveTab,
     handleFieldChange,
-    handleSubmit
+    handleSubmit,
+    reloadSubConfigs: loadSubConfigs,
   };
 }
-

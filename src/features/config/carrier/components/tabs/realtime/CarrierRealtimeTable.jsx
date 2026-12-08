@@ -267,14 +267,6 @@ export default function CarrierRealtimeTable({
                           {carrier.carrierCode}
                         </button>
                       </div>
-                      <div
-                        className={`text-[10px] font-bold truncate max-w-30 ${
-                          isFoxconn ? 'text-slate-600' : 'text-zinc-300'
-                        }`}
-                        title={carrier.rfidTag}
-                      >
-                        RFID: {carrier.rfidTag.slice(-9)}
-                      </div>
                     </td>
 
                     {/* Cột 3: Chuyền / Sản phẩm */}

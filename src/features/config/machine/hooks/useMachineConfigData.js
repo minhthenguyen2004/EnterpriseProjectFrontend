@@ -1,10 +1,71 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
 import i18n from '../../../../locales/i18n';
-import { initialMachineConfigData } from '../data/machineConfigMockData';
+import {
+  getMachineConfigs,
+  getMachineConfigById,
+  createMachineConfig,
+  updateMachineConfig,
+  deleteMachineConfig,
+  createValidationKey,
+  saveStepRoutingSettings,
+  createTwinStep,
+  saveUphConfig,
+  createScrewConfig,
+  createPressfitConfig,
+} from '../services/machineConfigApi';
+import {
+  mapMachineSummaryFromApi,
+  mapMachineDetailFromApi,
+  mapMachineFormToRequest,
+} from '../mappers/machineConfigMapper';
 
 export default function useMachineConfigData() {
-  const [machines, setMachines] = useState(initialMachineConfigData);
+  const [machines, setMachines] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState(null);
+  const abortControllerRef = useRef(null);
+
+  const loadMachines = useCallback(async () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const payload = await getMachineConfigs({ signal: controller.signal });
+      const rawList = Array.isArray(payload?.machines) ? payload.machines : [];
+      setMachines(rawList.map(mapMachineSummaryFromApi));
+    } catch (err) {
+      if (err?.name === 'CanceledError' || err?.code === 'ERR_CANCELED') {
+        return;
+      }
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Không thể tải danh sách cấu hình máy.';
+      setError(message);
+    } finally {
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    loadMachines();
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [loadMachines]);
 
   // Search & Filters state
   const [searchQuery, setSearchQuery] = useState('');
@@ -206,15 +267,39 @@ export default function useMachineConfigData() {
     setIsFormModalOpen(true);
   }, []);
 
-  const handleOpenEditModal = useCallback((machine) => {
+  const handleOpenEditModal = useCallback(async (machine) => {
+    if (!machine?.id) return;
     setFormModalMode('edit');
     setFormInitialData(machine);
     setIsFormModalOpen(true);
+
+    try {
+      const detail = await getMachineConfigById(machine.id);
+      if (detail) {
+        setFormInitialData(mapMachineDetailFromApi(detail));
+      }
+    } catch (err) {
+      const message =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Không thể tải chi tiết cấu hình máy.';
+      toast.error(message);
+    }
   }, []);
 
-  const handleOpenDetailModal = useCallback((machine) => {
+  const handleOpenDetailModal = useCallback(async (machine) => {
+    if (!machine?.id) return;
     setSelectedDetailMachine(machine);
     setIsDetailModalOpen(true);
+
+    try {
+      const detail = await getMachineConfigById(machine.id);
+      if (detail) {
+        setSelectedDetailMachine(mapMachineDetailFromApi(detail));
+      }
+    } catch {
+      // Keep summary data if detail request fails
+    }
   }, []);
 
   const handleOpenDeleteModal = useCallback((machine) => {
@@ -222,54 +307,98 @@ export default function useMachineConfigData() {
     setIsDeleteModalOpen(true);
   }, []);
 
-  const handleCreateMachine = useCallback((formData) => {
-    const newId = machines.length > 0 ? Math.max(...machines.map(m => m.id)) + 1 : 1;
-    const now = new Date().toISOString();
-    const newMachine = {
-      ...formData,
-      id: newId,
-      sequenceOrder: Number(formData.sequenceOrder) || (machines.length + 1),
-      targetUph: Number(formData.targetUph) || 100,
-      targetCycleTime: Number(formData.targetCycleTime) || 36.0,
-      targetUpd: (Number(formData.targetUph) || 100) * 20,
-      isActive: formData.isActive ?? true,
-      createdAt: now,
-      updatedAt: now
-    };
+  const extractApiErrorMessage = (err, fallback) => {
+    const data = err?.response?.data;
+    if (data && typeof data === 'object') {
+      if (data.message) return data.message;
+      const firstFieldError = Object.values(data).find((v) => typeof v === 'string');
+      if (firstFieldError) return firstFieldError;
+    }
+    return err?.message || fallback;
+  };
 
-    setMachines(prev => [newMachine, ...prev]);
-    setIsFormModalOpen(false);
-    toast.success(i18n.t('machine:toast.createSuccess', { name: newMachine.machineName }));
-  }, [machines]);
+  const handleCreateMachine = useCallback(async (formData) => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const payload = mapMachineFormToRequest(formData);
+      const created = await createMachineConfig(payload);
+      const newMachineId = created?.id;
 
-  const handleUpdateMachine = useCallback((formData) => {
-    const now = new Date().toISOString();
-    setMachines(prev => prev.map(m => {
-      if (m.id === formData.id) {
-        return {
-          ...m,
-          ...formData,
-          sequenceOrder: Number(formData.sequenceOrder) || m.sequenceOrder,
-          targetUph: Number(formData.targetUph) || m.targetUph,
-          targetCycleTime: Number(formData.targetCycleTime) || m.targetCycleTime,
-          updatedAt: now
-        };
+      if (newMachineId) {
+        if (Array.isArray(formData.validationKeys)) {
+          for (const keyItem of formData.validationKeys) {
+            await createValidationKey(newMachineId, keyItem);
+          }
+        }
+        if (formData.stepRouting?._saved) {
+          await saveStepRoutingSettings(newMachineId, {
+            mainKey: formData.stepRouting.mainKey,
+            mode: formData.stepRouting.mode,
+          });
+        }
+        if (Array.isArray(formData.routingConfigs)) {
+          for (const twinItem of formData.routingConfigs) {
+            await createTwinStep(newMachineId, twinItem);
+          }
+        }
+        if (formData.uphConfig?._saved) {
+          await saveUphConfig(newMachineId, formData.uphConfig);
+        }
+        if (Array.isArray(formData.screwConfigs)) {
+          for (const screwItem of formData.screwConfigs) {
+            await createScrewConfig(newMachineId, screwItem);
+          }
+        }
+        if (Array.isArray(formData.pressfitConfigs)) {
+          for (const pressfitItem of formData.pressfitConfigs) {
+            await createPressfitConfig(newMachineId, pressfitItem);
+          }
+        }
       }
-      return m;
-    }));
 
-    setIsFormModalOpen(false);
-    toast.success(i18n.t('machine:toast.updateSuccess', { name: formData.machineName }));
-  }, []);
+      setIsFormModalOpen(false);
+      toast.success(i18n.t('machine:toast.createSuccess', { name: payload.machineName }));
+      await loadMachines();
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Không thể tạo cấu hình máy mới.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [isSubmitting, loadMachines]);
 
-  const handleDeleteMachine = useCallback(() => {
-    if (!selectedDeleteMachine) return;
+  const handleUpdateMachine = useCallback(async (formData) => {
+    if (isSubmitting || !formData?.id) return;
+    setIsSubmitting(true);
+    try {
+      const payload = mapMachineFormToRequest(formData);
+      await updateMachineConfig(formData.id, payload);
+      setIsFormModalOpen(false);
+      toast.success(i18n.t('machine:toast.updateSuccess', { name: payload.machineName }));
+      await loadMachines();
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Không thể cập nhật cấu hình máy.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [isSubmitting, loadMachines]);
+
+  const handleDeleteMachine = useCallback(async () => {
+    if (isSubmitting || !selectedDeleteMachine?.id) return;
+    setIsSubmitting(true);
     const deletedName = selectedDeleteMachine.machineName;
-    setMachines(prev => prev.filter(m => m.id !== selectedDeleteMachine.id));
-    setIsDeleteModalOpen(false);
-    setSelectedDeleteMachine(null);
-    toast.success(i18n.t('machine:toast.deleteSuccess', { name: deletedName }));
-  }, [selectedDeleteMachine]);
+    try {
+      await deleteMachineConfig(selectedDeleteMachine.id);
+      setIsDeleteModalOpen(false);
+      setSelectedDeleteMachine(null);
+      toast.success(i18n.t('machine:toast.deleteSuccess', { name: deletedName }));
+      await loadMachines();
+    } catch (err) {
+      toast.error(extractApiErrorMessage(err, 'Không thể xóa cấu hình máy.'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [isSubmitting, selectedDeleteMachine, loadMachines]);
 
   const handleBulkImport = useCallback((newItems) => {
     if (!newItems || newItems.length === 0) return;
@@ -364,6 +493,10 @@ export default function useMachineConfigData() {
   return {
     // Data & counts
     machines,
+    isLoading,
+    isSubmitting,
+    error,
+    reloadMachines: loadMachines,
     filteredMachines,
     paginatedMachines,
     totalItems,

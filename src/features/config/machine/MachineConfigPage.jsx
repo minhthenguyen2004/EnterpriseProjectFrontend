@@ -17,6 +17,10 @@ export default function MachineConfigPage() {
 
   const {
     // Data & Counts
+    isLoading,
+    isSubmitting,
+    error,
+    reloadMachines,
     paginatedMachines,
     totalItems,
     totalPages,
@@ -100,25 +104,60 @@ export default function MachineConfigPage() {
         onExportCsv={handleExportCsv}
       />
 
+      {error && (
+        <div
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs font-semibold ${
+            isFoxconn
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+          }`}
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={reloadMachines}
+            className={`px-3 py-1 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+              isFoxconn
+                ? 'bg-white border-rose-300 text-rose-700 hover:bg-rose-100'
+                : 'bg-zinc-900 border-rose-500/50 text-rose-200 hover:bg-rose-900/50'
+            }`}
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
+
       {/* 3. Master Configuration Table with 13 Columns & Interactive Button Headers */}
-      <MachineConfigTable
-        machines={paginatedMachines}
-        totalItems={totalItems}
-        allCount={allCount}
-        columnFilters={columnFilters}
-        setColumnFilter={setColumnFilter}
-        clearColumnFilter={clearColumnFilter}
-        resetAllFilters={resetAllFilters}
-        activeFilterCount={activeFilterCount}
-        actionFilter={actionFilter}
-        setActionFilter={setActionFilter}
-        sortConfig={sortConfig}
-        onSort={handleSort}
-        getUniqueValuesForColumn={getUniqueValuesForColumn}
-        onOpenDetail={handleOpenDetailModal}
-        onOpenEdit={handleOpenEditModal}
-        onOpenDelete={handleOpenDeleteModal}
-      />
+      {isLoading && allCount === 0 ? (
+        <div
+          className={`p-10 rounded-2xl border text-center text-xs font-semibold ${
+            isFoxconn
+              ? 'bg-white border-slate-200 text-slate-500'
+              : 'bg-zinc-900/70 border-zinc-800 text-zinc-400'
+          }`}
+        >
+          Đang tải danh sách cấu hình máy...
+        </div>
+      ) : (
+        <MachineConfigTable
+          machines={paginatedMachines}
+          totalItems={totalItems}
+          allCount={allCount}
+          columnFilters={columnFilters}
+          setColumnFilter={setColumnFilter}
+          clearColumnFilter={clearColumnFilter}
+          resetAllFilters={resetAllFilters}
+          activeFilterCount={activeFilterCount}
+          actionFilter={actionFilter}
+          setActionFilter={setActionFilter}
+          sortConfig={sortConfig}
+          onSort={handleSort}
+          getUniqueValuesForColumn={getUniqueValuesForColumn}
+          onOpenDetail={handleOpenDetailModal}
+          onOpenEdit={handleOpenEditModal}
+          onOpenDelete={handleOpenDeleteModal}
+        />
+      )}
 
       {/* 4. Footer Pagination with Record Range, Page Size Selector & Controls */}
       <Pagination
@@ -144,6 +183,8 @@ export default function MachineConfigPage() {
         }
         submitButtonText={formModalMode === 'create' ? t('modals.form.btnCreate') : t('modals.form.btnUpdate')}
         initialData={formInitialData}
+        isSubmitting={isSubmitting}
+        onRefreshMachines={reloadMachines}
         onClose={() => setIsFormModalOpen(false)}
         onSubmit={formModalMode === 'create' ? handleCreateMachine : handleUpdateMachine}
       />
@@ -160,6 +201,7 @@ export default function MachineConfigPage() {
       <MachineDeleteConfirmModal
         isOpen={isDeleteModalOpen}
         machine={selectedDeleteMachine}
+        isSubmitting={isSubmitting}
         onClose={() => setIsDeleteModalOpen(false)}
         onConfirmDelete={handleDeleteMachine}
       />

@@ -1,5 +1,10 @@
 import { useState, useCallback } from 'react';
-import { DEFAULT_MACHINE_PRESSFIT_CONFIGS } from '../../constants/formModalConstants';
+import {
+  createPressfitConfig,
+  updatePressfitConfig,
+  togglePressfitConfigActive,
+  deletePressfitConfig,
+} from '../../../../../services/machineConfigApi';
 
 const INITIAL_PRESSFIT_FORM_STATE = {
   position: '',
@@ -13,21 +18,20 @@ const INITIAL_PRESSFIT_FORM_STATE = {
 const PRESSFIT_PARAM_KEYS = ['force', 'time', 'distance'];
 
 export default function usePressfitConfigTab({ formData = {}, onChange, t }) {
-  const pressfitConfigs =
-    Array.isArray(formData.pressfitConfigs) && formData.pressfitConfigs.length > 0
-      ? formData.pressfitConfigs
-      : DEFAULT_MACHINE_PRESSFIT_CONFIGS;
+  const machineId = formData?.id;
+  const pressfitConfigs = Array.isArray(formData.pressfitConfigs) ? formData.pressfitConfigs : [];
 
   const [pressfitForm, setPressfitForm] = useState(INITIAL_PRESSFIT_FORM_STATE);
   const [editingId, setEditingId] = useState(null);
   const [formErrors, setFormErrors] = useState({});
   const [feedbackToast, setFeedbackToast] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   const showToast = useCallback((message, type = 'success') => {
     setFeedbackToast({ message, type });
     setTimeout(() => {
       setFeedbackToast(null);
-    }, 3000);
+    }, 3500);
   }, []);
 
   const dismissToast = useCallback(() => setFeedbackToast(null), []);
@@ -86,11 +90,11 @@ export default function usePressfitConfigTab({ formData = {}, onChange, t }) {
   }, [pressfitForm, pressfitConfigs, editingId, t]);
 
   const handleSave = useCallback(
-    (e) => {
+    async (e) => {
       if (e && e.preventDefault) e.preventDefault();
-      if (!validateForm()) return;
+      if (!validateForm() || isSaving) return;
 
-      const formattedItem = {
+      const payload = {
         ...pressfitForm,
         position: (pressfitForm.position || '').trim().toUpperCase(),
         force: {
@@ -110,21 +114,43 @@ export default function usePressfitConfigTab({ formData = {}, onChange, t }) {
         }
       };
 
-      let updatedList;
-      if (editingId) {
-        updatedList = pressfitConfigs.map((item) =>
-          item.id === editingId ? { ...item, ...formattedItem } : item
-        );
-        showToast(t('modals.form.pressfitConfig.toastUpdate', { pos: formattedItem.position }));
-      } else {
-        updatedList = [...pressfitConfigs, { id: Date.now(), ...formattedItem }];
-        showToast(t('modals.form.pressfitConfig.toastAdd', { pos: formattedItem.position }));
+      if (!machineId) {
+        let updatedList;
+        if (editingId) {
+          updatedList = pressfitConfigs.map((item) =>
+            item.id === editingId ? { ...item, ...payload } : item
+          );
+          showToast(t('modals.form.pressfitConfig.toastUpdate', { pos: payload.position }));
+        } else {
+          updatedList = [...pressfitConfigs, { id: Date.now(), ...payload }];
+          showToast(t('modals.form.pressfitConfig.toastAdd', { pos: payload.position }));
+        }
+        onChange?.('pressfitConfigs', updatedList);
+        handleCancel();
+        return;
       }
 
-      if (onChange) onChange('pressfitConfigs', updatedList);
-      handleCancel();
+      setIsSaving(true);
+      try {
+        let updatedList;
+        if (editingId) {
+          const saved = await updatePressfitConfig(machineId, editingId, payload);
+          updatedList = pressfitConfigs.map((item) => (item.id === editingId ? saved : item));
+          showToast(t('modals.form.pressfitConfig.toastUpdate', { pos: payload.position }));
+        } else {
+          const saved = await createPressfitConfig(machineId, payload);
+          updatedList = [...pressfitConfigs, saved];
+          showToast(t('modals.form.pressfitConfig.toastAdd', { pos: payload.position }));
+        }
+        onChange?.('pressfitConfigs', updatedList);
+        handleCancel();
+      } catch (err) {
+        showToast(err?.response?.data?.message || err?.message || 'Không thể lưu Pressfit Config.', 'error');
+      } finally {
+        setIsSaving(false);
+      }
     },
-    [pressfitForm, pressfitConfigs, editingId, validateForm, showToast, onChange, handleCancel, t]
+    [machineId, pressfitForm, pressfitConfigs, editingId, isSaving, validateForm, showToast, onChange, handleCancel, t]
   );
 
   const handleEdit = useCallback((item) => {
@@ -153,25 +179,51 @@ export default function usePressfitConfigTab({ formData = {}, onChange, t }) {
   }, []);
 
   const handleDelete = useCallback(
-    (item) => {
-      if (window.confirm(t('modals.form.pressfitConfig.confirmDelete', { pos: item.position }))) {
+    async (item) => {
+      if (!window.confirm(t('modals.form.pressfitConfig.confirmDelete', { pos: item.position }))) {
+        return;
+      }
+
+      if (!machineId) {
         const updatedList = pressfitConfigs.filter((s) => s.id !== item.id);
-        if (onChange) onChange('pressfitConfigs', updatedList);
+        onChange?.('pressfitConfigs', updatedList);
         if (editingId === item.id) handleCancel();
         showToast(t('modals.form.pressfitConfig.toastDelete', { pos: item.position }), 'info');
+        return;
+      }
+
+      try {
+        await deletePressfitConfig(machineId, item.id);
+        const updatedList = pressfitConfigs.filter((s) => s.id !== item.id);
+        onChange?.('pressfitConfigs', updatedList);
+        if (editingId === item.id) handleCancel();
+        showToast(t('modals.form.pressfitConfig.toastDelete', { pos: item.position }), 'info');
+      } catch (err) {
+        showToast(err?.response?.data?.message || err?.message || 'Không thể xóa Pressfit Config.', 'error');
       }
     },
-    [pressfitConfigs, editingId, onChange, handleCancel, showToast, t]
+    [machineId, pressfitConfigs, editingId, onChange, handleCancel, showToast, t]
   );
 
   const handleToggleActive = useCallback(
-    (id) => {
-      const updatedList = pressfitConfigs.map((item) =>
-        item.id === id ? { ...item, isActive: !item.isActive } : item
-      );
-      if (onChange) onChange('pressfitConfigs', updatedList);
+    async (id) => {
+      if (!machineId) {
+        const updatedList = pressfitConfigs.map((item) =>
+          item.id === id ? { ...item, isActive: !item.isActive } : item
+        );
+        onChange?.('pressfitConfigs', updatedList);
+        return;
+      }
+
+      try {
+        const updated = await togglePressfitConfigActive(machineId, id);
+        const updatedList = pressfitConfigs.map((item) => (item.id === id ? updated : item));
+        onChange?.('pressfitConfigs', updatedList);
+      } catch (err) {
+        showToast(err?.response?.data?.message || err?.message || 'Không thể cập nhật Pressfit Config.', 'error');
+      }
     },
-    [pressfitConfigs, onChange]
+    [machineId, pressfitConfigs, onChange, showToast]
   );
 
   return {
@@ -190,4 +242,3 @@ export default function usePressfitConfigTab({ formData = {}, onChange, t }) {
     handleToggleActive
   };
 }
-

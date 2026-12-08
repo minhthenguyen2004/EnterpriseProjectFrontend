@@ -11,6 +11,8 @@ export default function MachineConfigFormModal({
   title,
   submitButtonText,
   initialData,
+  isSubmitting = false,
+  onRefreshMachines,
   onClose,
   onSubmit
 }) {
@@ -25,10 +27,35 @@ export default function MachineConfigFormModal({
     activeTab,
     setActiveTab,
     handleFieldChange,
-    handleSubmit
+    handleSubmit,
+    reloadSubConfigs
   } = useMachineConfigForm({ isOpen, isEdit, initialData, onSubmit, t });
 
   if (!isOpen) return null;
+
+  const normalizedValidationKeys = (formData.validationKeys || []).map((k) =>
+    String(k?.keyName || k?.displayName || '').trim().toUpperCase().replace(/_/g, ' ')
+  );
+  const hasScrewKey = normalizedValidationKeys.some((k) => k === 'SCREW DATA');
+  const hasPressfitKey = normalizedValidationKeys.some((k) => k === 'PRESSFIT DATA');
+  const isAutoLine = Boolean(formData.isAutoLine);
+  const enabledFlagsCount = [
+    formData.isAutoLine,
+    formData.isSfcPreCheck,
+    formData.isSfcStation,
+    formData.sendSfcOnPassOnly,
+    formData.allowFailPassThrough,
+  ].filter(Boolean).length;
+
+  const tabCounts = {
+    'machine-config': enabledFlagsCount,
+    'validation-keys': (formData.validationKeys || []).length,
+    'routing-configs': (formData.routingConfigs || []).length,
+    'uph-config': (formData.uphConfig?.id || formData.uphConfig?.enableUphMonitoring) ? 1 : 0,
+    'screw-config': (formData.screwConfigs || []).length,
+    'pressfit-config': (formData.pressfitConfigs || []).length,
+    'history-restore': (formData.auditLogs || []).length,
+  };
 
   // Tiêu đề động: ưu tiên prop title từ ngoài truyền vào, nếu không thì dùng fallback theo mode
   const modalDisplayTitle = title || (
@@ -111,16 +138,21 @@ export default function MachineConfigFormModal({
               submitButtonText={submitButtonText}
               onClose={onClose}
               onSubmit={handleSubmit}
+              isSubmitting={isSubmitting}
               isFoxconn={isFoxconn}
             />
           </div>
 
           {/* 2/3 Còn Lại: 7 Tab ở phía Top & Vùng Placeholder bên dưới */}
           <div className="w-full lg:w-[65%] xl:w-[68%] flex flex-col flex-1 border-t lg:border-t-0 lg:border-l border-slate-200 dark:border-zinc-800 pt-4 lg:pt-0 lg:pl-5 min-w-0 min-h-0">
-            {/* Top Navigation Bar: 7 Tabs */}
+            {/* Top Navigation Bar: Dynamic Tabs */}
             <MachineFormTopTabs
               activeTab={activeTab}
               onTabChange={setActiveTab}
+              isAutoLine={isAutoLine}
+              hasScrewKey={hasScrewKey}
+              hasPressfitKey={hasPressfitKey}
+              tabCounts={tabCounts}
               isFoxconn={isFoxconn}
             />
 
@@ -130,6 +162,8 @@ export default function MachineConfigFormModal({
               machineName={formData.machineName}
               formData={formData}
               onChange={handleFieldChange}
+              onRefreshMachines={onRefreshMachines}
+              onReloadSubConfigs={() => formData?.id && reloadSubConfigs(formData.id)}
               isFoxconn={isFoxconn}
             />
           </div>

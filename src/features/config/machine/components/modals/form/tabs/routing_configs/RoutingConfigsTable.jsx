@@ -9,9 +9,9 @@ export default function RoutingConfigsTable({
   routingConfigs = [],
   editingId = null,
   currentMode = 0,
-  defaultStepCode = 'ST01',
-  defaultProduct = 'NVIDIA HGX B200',
-  defaultLine = 'Line 01',
+  defaultStepCode = '',
+  defaultProduct = '',
+  defaultLine = '',
   isFoxconn = false,
   onEditClick,
   onDeleteClick
@@ -226,7 +226,6 @@ export default function RoutingConfigsTable({
                               : 'bg-amber-950/40 text-amber-300 border-amber-800/60 hover:bg-amber-900/60 hover:border-amber-700'
                           }`}
                         >
-                          <span>✏️</span>
                           <span>{t('modals.form.routingConfigs.btnEdit')}</span>
                         </button>
                         <button
@@ -239,7 +238,6 @@ export default function RoutingConfigsTable({
                               : 'bg-rose-950/40 text-rose-300 border-rose-800/60 hover:bg-rose-900/60 hover:border-rose-700'
                           }`}
                         >
-                          <span>🗑️</span>
                           <span>{t('modals.form.routingConfigs.btnDelete')}</span>
                         </button>
                       </div>

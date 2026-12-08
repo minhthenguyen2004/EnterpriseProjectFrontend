@@ -18,6 +18,7 @@ export default function MachineConfigDetailModal({
     if (!isoStr) return 'N/A';
     try {
       const d = new Date(isoStr);
+      if (Number.isNaN(d.getTime())) return String(isoStr);
       return d.toLocaleString(locale, {
         year: 'numeric',
         month: '2-digit',
@@ -27,52 +28,82 @@ export default function MachineConfigDetailModal({
         second: '2-digit'
       });
     } catch {
-      return isoStr;
+      return String(isoStr);
     }
   };
 
+  const labelClass = `block text-[11px] font-medium mb-0.5 ${
+    isFoxconn ? 'text-slate-500' : 'text-zinc-400'
+  }`;
+  const valueBoldClass = `font-bold ${
+    isFoxconn ? 'text-slate-900' : 'text-zinc-100'
+  }`;
+  const valueNormalClass = `font-medium ${
+    isFoxconn ? 'text-slate-800' : 'text-zinc-200'
+  }`;
+  const sectionTitleClass = `text-xs font-black uppercase tracking-wider ${
+    isFoxconn ? 'text-slate-600' : 'text-zinc-300'
+  }`;
+  const cardClass = `p-4 rounded-2xl border ${
+    isFoxconn ? 'bg-slate-50/80 border-slate-200' : 'bg-zinc-950/60 border-zinc-800'
+  }`;
+
+  const operationalFlags = [
+    { key: 'isAutoLine', label: 'Auto Line', value: Boolean(machine.isAutoLine) },
+    { key: 'isSfcPreCheck', label: 'SFC PreCheck', value: Boolean(machine.isSfcPreCheck) },
+    { key: 'isSfcStation', label: 'SFC Station', value: Boolean(machine.isSfcStation) },
+    { key: 'sendSfcOnPassOnly', label: 'SFC Pass Only', value: Boolean(machine.sendSfcOnPassOnly) },
+    { key: 'allowFailPassThrough', label: 'Fail Pass-Through', value: Boolean(machine.allowFailPassThrough) }
+  ];
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/60 backdrop-blur-xs transition-opacity animate-fade-in">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto bg-black/60 backdrop-blur-xs transition-opacity animate-fade-in"
+      onClick={onClose}
+    >
       <div
         className={`w-full max-w-3xl rounded-3xl border shadow-2xl overflow-hidden my-8 transition-all ${
           isFoxconn
-            ? 'bg-white border-slate-200 text-slate-800 shadow-slate-300'
-            : 'bg-zinc-900 border-zinc-800 text-white shadow-2xl backdrop-blur-xl'
+            ? 'bg-white border-slate-200 text-slate-900 shadow-slate-300'
+            : 'bg-zinc-900 border-zinc-800 text-zinc-100 shadow-2xl backdrop-blur-xl'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className={`px-6 py-5 border-b flex items-center justify-between ${
-          isFoxconn
-            ? 'bg-slate-50 border-slate-200'
-            : 'bg-zinc-950/70 border-zinc-800'
-        }`}>
-          <div>
-            <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-0.5">
-              <span>{t('modals.detail.tagCategory')}</span>
+        <div
+          className={`px-6 py-5 border-b flex items-center justify-between ${
+            isFoxconn
+              ? 'bg-slate-50 border-slate-200'
+              : 'bg-zinc-950/70 border-zinc-800'
+          }`}
+        >
+          <div className="min-w-0 pr-4">
+            <div
+              className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider mb-0.5 ${
+                isFoxconn ? 'text-slate-500' : 'text-zinc-400'
+              }`}
+            >
+              <span>{t('modals.detail.category')}</span>
               <span>•</span>
               <span className={isFoxconn ? 'text-blue-700' : 'text-[#76B900]'}>
                 {t('modals.detail.tagId', { id: machine.id })}
               </span>
             </div>
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-black tracking-tight">{machine.machineName}</h2>
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase border ${
-                machine.isActive
-                  ? isFoxconn
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                    : 'bg-emerald-950/60 text-emerald-400 border-emerald-700'
-                  : 'bg-amber-50 text-amber-700 border-amber-300'
-              }`}>
-                {machine.isActive ? t('modals.detail.statusOnline') : t('modals.detail.statusStandby')}
-              </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className={`text-xl font-black tracking-tight ${isFoxconn ? 'text-slate-900' : 'text-white'}`}>
+                {machine.machineName || 'N/A'}
+              </h2>
             </div>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+            className={`p-2 rounded-xl transition-colors cursor-pointer shrink-0 ${
+              isFoxconn
+                ? 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/70'
+                : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800'
+            }`}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -81,153 +112,86 @@ export default function MachineConfigDetailModal({
         </div>
 
         {/* Modal Body: Cards */}
-        <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto custom-scrollbar">
-          {/* Card 1: Network & Identifiers */}
-          <div className={`p-4 rounded-2xl border ${
-            isFoxconn ? 'bg-slate-50/70 border-slate-200' : 'bg-zinc-950/60 border-zinc-800'
-          }`}>
+        <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto custom-scrollbar">
+          {/* Card 1: Identification & Network Connectivity */}
+          <div className={cardClass}>
             <div className="flex items-center gap-2 mb-3">
               <div className={`w-2 h-2 rounded-full ${isFoxconn ? 'bg-blue-600' : 'bg-[#76B900]'}`} />
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                {t('modals.detail.secNetwork')}
+              <h4 className={sectionTitleClass}>
+                {t('modals.detail.sec1Title')}
               </h4>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
               <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblStationCode')}</span>
-                <span className="font-mono font-bold text-slate-800 dark:text-zinc-200">{machine.stationCode || 'N/A'}</span>
+                <span className={labelClass}>{t('modals.detail.machineName')}</span>
+                <span className={valueBoldClass}>{machine.machineName || 'N/A'}</span>
               </div>
               <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblIp')}</span>
-                <span className={`font-mono font-black ${isFoxconn ? 'text-blue-700' : 'text-[#76B900]'}`}>{machine.stationIp}</span>
+                <span className={labelClass}>{t('modals.detail.stationIp')}</span>
+                <span className={`font-mono font-black ${isFoxconn ? 'text-blue-700' : 'text-[#76B900]'}`}>
+                  {machine.stationIp || 'N/A'}
+                </span>
               </div>
               <div className="sm:col-span-2">
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblHost')}</span>
-                <span className="font-mono text-slate-700 dark:text-zinc-300 truncate block" title={machine.hostName}>{machine.hostName}</span>
+                <span className={labelClass}>{t('modals.detail.hostName')}</span>
+                <span
+                  className={`font-mono truncate block ${valueNormalClass}`}
+                  title={machine.hostName}
+                >
+                  {machine.hostName || 'N/A'}
+                </span>
               </div>
             </div>
           </div>
 
           {/* Card 2: Physical Location & Line Assignment */}
-          <div className={`p-4 rounded-2xl border ${
-            isFoxconn ? 'bg-slate-50/70 border-slate-200' : 'bg-zinc-950/60 border-zinc-800'
-          }`}>
+          <div className={cardClass}>
             <div className="flex items-center gap-2 mb-3">
               <div className={`w-2 h-2 rounded-full ${isFoxconn ? 'bg-blue-600' : 'bg-[#76B900]'}`} />
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                {t('modals.detail.secLocation')}
-              </h4>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblCustomer')}</span>
-                <span className="font-bold text-slate-800 dark:text-zinc-200">{machine.customer}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblFloor')}</span>
-                <span className="font-bold text-slate-800 dark:text-zinc-200">{machine.floor}</span>
-              </div>
-              <div className="sm:col-span-2">
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblFactory')}</span>
-                <span className="font-semibold text-slate-800 dark:text-zinc-200">{machine.factory}</span>
-              </div>
-              <div className="sm:col-span-2">
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblLine')}</span>
-                <span className="font-bold text-slate-800 dark:text-zinc-200">{machine.lineName}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblSequence')}</span>
-                <span className="font-mono font-bold text-slate-800 dark:text-zinc-200">{t('modals.detail.valSequence', { order: machine.sequenceOrder })}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblGroup')}</span>
-                <span className="font-semibold text-slate-800 dark:text-zinc-200">{machine.groupName}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Production, Step & Target Metrics */}
-          <div className={`p-4 rounded-2xl border ${
-            isFoxconn ? 'bg-slate-50/70 border-slate-200' : 'bg-zinc-950/60 border-zinc-800'
-          }`}>
-            <div className="flex items-center gap-2 mb-3">
-              <div className={`w-2 h-2 rounded-full ${isFoxconn ? 'bg-blue-600' : 'bg-[#76B900]'}`} />
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                {t('modals.detail.secOperation')}
+              <h4 className={sectionTitleClass}>
+                {t('modals.detail.sec2Title')}
               </h4>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblProduct')}</span>
-                <span className="font-bold text-slate-800 dark:text-zinc-200">{machine.productName}</span>
+                <span className={labelClass}>{t('modals.detail.customer')}</span>
+                <span className={valueBoldClass}>{machine.customer || 'N/A'}</span>
               </div>
               <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblProductType')}</span>
-                <span className="text-slate-700 dark:text-zinc-300">{machine.productType}</span>
+                <span className={labelClass}>{t('modals.detail.factory')}</span>
+                <span className={valueNormalClass}>{machine.factory || 'N/A'}</span>
               </div>
               <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblKeys')}</span>
-                <span className="font-mono font-bold text-amber-600 dark:text-amber-400">{machine.keys}</span>
+                <span className={labelClass}>{t('modals.detail.floor')}</span>
+                <span className={valueBoldClass}>{machine.floor || 'N/A'}</span>
               </div>
-              <div className="sm:col-span-3">
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblStep')}</span>
-                <span className="font-bold text-slate-800 dark:text-zinc-100">{machine.step}</span>
-              </div>
-              <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblTargetUph')}</span>
-                <span className="font-mono font-black text-sm text-slate-800 dark:text-zinc-100">{machine.targetUph} pcs/h</span>
+              <div className="sm:col-span-2">
+                <span className={labelClass}>{t('modals.detail.lineName')}</span>
+                <span className={valueBoldClass}>{machine.lineName || 'N/A'}</span>
               </div>
               <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblTargetCycle')}</span>
-                <span className="font-mono font-black text-sm text-slate-800 dark:text-zinc-100">{machine.targetCycleTime}s</span>
-              </div>
-              <div>
-                <span className="text-slate-400 dark:text-zinc-500 block text-[11px]">{t('modals.detail.lblTargetUpd')}</span>
-                <span className="font-mono font-black text-sm text-slate-800 dark:text-zinc-100">{machine.targetUpd || machine.targetUph * 20} pcs/day</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 4: Description & System Timestamps */}
-          <div className={`p-4 rounded-2xl border ${
-            isFoxconn ? 'bg-slate-50/70 border-slate-200' : 'bg-zinc-950/60 border-zinc-800'
-          }`}>
-            <div className="flex items-center gap-2 mb-2">
-              <div className={`w-2 h-2 rounded-full ${isFoxconn ? 'bg-blue-600' : 'bg-[#76B900]'}`} />
-              <h4 className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-                {t('modals.detail.secNotes')}
-              </h4>
-            </div>
-
-            <p className="text-xs text-slate-600 dark:text-zinc-300 italic mb-3">
-              {machine.description || t('modals.detail.noDescription')}
-            </p>
-
-            <div className="grid grid-cols-2 gap-3 text-[11px] pt-2 border-t border-slate-200/60 dark:border-zinc-800 text-slate-400 dark:text-zinc-500">
-              <div>
-                <span>{t('modals.detail.lblCreatedAt')}</span>
-                <span className="font-mono font-medium text-slate-600 dark:text-zinc-400">{formatDate(machine.createdAt)}</span>
-              </div>
-              <div>
-                <span>{t('modals.detail.lblUpdatedAt')}</span>
-                <span className="font-mono font-medium text-slate-600 dark:text-zinc-400">{formatDate(machine.updatedAt)}</span>
+                <span className={labelClass}>{t('modals.detail.groupName')}</span>
+                <span className={valueNormalClass}>{machine.groupName || 'N/A'}</span>
               </div>
             </div>
           </div>
         </div>
 
         {/* Modal Footer Buttons */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 dark:border-zinc-800">
+        <div
+          className={`flex items-center justify-between px-6 py-4 border-t ${
+            isFoxconn ? 'border-slate-200 bg-slate-50/50' : 'border-zinc-800 bg-zinc-950/40'
+          }`}
+        >
           <button
             type="button"
             onClick={onClose}
             className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
               isFoxconn
                 ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
-                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border-zinc-700'
+                : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border-zinc-700'
             }`}
           >
             {t('modals.detail.btnClose')}

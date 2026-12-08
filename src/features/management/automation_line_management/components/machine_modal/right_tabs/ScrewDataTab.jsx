@@ -9,7 +9,7 @@ export default function ScrewDataTab({ screwData = [] }) {
   return (
     <div className="flex flex-col h-full">
       <div
-        className="flex-1 overflow-y-auto max-h-65 xl:max-h-75 rounded-xl border border-slate-200/70 dark:border-zinc-800"
+        className="flex-1 overflow-auto max-h-65 xl:max-h-75 rounded-xl border border-slate-200/70 dark:border-zinc-800"
         style={{ scrollbarWidth: 'thin' }}
       >
         <table className="w-full text-xs text-left border-collapse whitespace-nowrap">
@@ -51,7 +51,7 @@ export default function ScrewDataTab({ screwData = [] }) {
                         : 'hover:bg-zinc-800/50 text-zinc-200'
                     }`}
                   >
-                    <td className="py-2 px-2.5 text-center text-slate-400 dark:text-zinc-500 font-bold">
+                    <td className="py-2 px-2.5 text-center tabular-nums text-slate-400 dark:text-zinc-500 font-bold">
                       {idx + 1}
                     </td>
                     <td className={`py-2 px-3 font-semibold ${ isFoxconn ? 'text-slate-800 dark:text-zinc-200' : 'text-white' }`}>
@@ -63,13 +63,13 @@ export default function ScrewDataTab({ screwData = [] }) {
                     <td className={`py-2 px-2.5 ${ isFoxconn ? 'text-slate-600 dark:text-zinc-300' : 'text-white' }`}>
                       {item.action}
                     </td>
-                    <td className="py-2 px-2.5 text-right font-black text-emerald-600 dark:text-emerald-400">
+                    <td className="py-2 px-2.5 text-right tabular-nums font-black text-emerald-600 dark:text-emerald-400">
                       {item.torque}
                     </td>
-                    <td className="py-2 px-2.5 text-right font-bold text-blue-600 dark:text-cyan-400">
+                    <td className="py-2 px-2.5 text-right tabular-nums font-bold text-blue-600 dark:text-cyan-400">
                       {item.angle}
                     </td>
-                    <td className={`py-2 px-2.5 ${ isFoxconn ? 'text-slate-600 dark:text-zinc-300' : 'text-white' }`}>
+                    <td className={`py-2 px-2.5 text-right tabular-nums ${ isFoxconn ? 'text-slate-600 dark:text-zinc-300' : 'text-white' }`}>
                       {item.timeS}s
                     </td>
                     <td className="py-2 px-2.5 text-center">
@@ -92,7 +92,7 @@ export default function ScrewDataTab({ screwData = [] }) {
                         <span className="text-slate-400 dark:text-zinc-600">-</span>
                       )}
                     </td>
-                    <td className={`py-2 px-3 ${ isFoxconn ? 'text-slate-600 dark:text-zinc-300' : 'text-white' }`}>
+                    <td className={`py-2 px-3 text-right tabular-nums ${ isFoxconn ? 'text-slate-600 dark:text-zinc-300' : 'text-white' }`}>
                       {item.time}
                     </td>
                   </tr>

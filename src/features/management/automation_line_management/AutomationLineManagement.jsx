@@ -16,7 +16,10 @@ export default function AutomationLineManagement() {
   const {
     filter,
     setFilter,
+    filterOptions,
     data,
+    isLoading,
+    error,
     isFilterDrawerOpen,
     setIsFilterDrawerOpen,
     isAutoRefresh,
@@ -52,6 +55,7 @@ export default function AutomationLineManagement() {
         isOpen={isFilterDrawerOpen}
         onClose={() => setIsFilterDrawerOpen(false)}
         filter={filter}
+        filterOptions={filterOptions}
         onApplyFilter={(newFilter) => setFilter(newFilter)}
         onResetFilter={resetFilter}
       />
@@ -61,7 +65,7 @@ export default function AutomationLineManagement() {
         onOpenDrawer={() => setIsFilterDrawerOpen(true)}
         activeCount={activeFilterCount}
         lastUpdated={lastUpdated}
-        isRefreshing={isRefreshing}
+        isRefreshing={isRefreshing || isLoading}
         onRefresh={refreshData}
         isAutoRefresh={isAutoRefresh}
         setIsAutoRefresh={setIsAutoRefresh}
@@ -75,6 +79,29 @@ export default function AutomationLineManagement() {
         onRemoveChip={removeFilterKey}
         onResetAll={resetFilter}
       />
+
+      {error && (
+        <div
+          className={`p-3.5 rounded-xl border flex items-center justify-between gap-3 text-xs font-semibold ${
+            isFoxconn
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+          }`}
+        >
+          <span>{error}</span>
+          <button
+            type="button"
+            onClick={refreshData}
+            className={`px-3 py-1 rounded-lg border text-xs font-bold cursor-pointer transition-colors ${
+              isFoxconn
+                ? 'bg-white border-rose-300 text-rose-700 hover:bg-rose-100'
+                : 'bg-zinc-900 border-rose-500/50 text-rose-200 hover:bg-rose-900/50'
+            }`}
+          >
+            Thử lại
+          </button>
+        </div>
+      )}
 
       {/* 6. PHẦN TOP: 6 THẺ CHỈ SỐ VẬN HÀNH HÀNG NGANG */}
       <TopKpiRow kpi={data.kpi} />
@@ -96,6 +123,7 @@ export default function AutomationLineManagement() {
       {selectedMachine && (
         <MachineDetailModal
           machine={selectedMachine}
+          filter={filter}
           onClose={() => setSelectedMachine(null)}
         />
       )}

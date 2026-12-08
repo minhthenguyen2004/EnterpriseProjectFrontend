@@ -531,7 +531,7 @@
       "RUN": "RUNNING",
       "IDLE": "IDLE",
       "STOP": "STOPPED",
-      "ERROR": "ALARM / ERROR"
+      "ERROR": "ERROR"
     },
     "analytics": {
       "topErrorsTitle": "1. TOP ERROR CODES",

@@ -11,9 +11,7 @@ export default function MachineStatusRectCard({ machine, onSelect, compact = fal
 
   if (!machine) return null;
 
-  const areaDisplay = machine.areaId
-    ? t(`statusManagement.filterDrawer.areas.${machine.areaId}`, machine.areaName)
-    : machine.areaName;
+  const productTypeDisplay = machine.productType || '-';
 
   const handleCopyIp = (e) => {
     e.stopPropagation();
@@ -91,8 +89,8 @@ export default function MachineStatusRectCard({ machine, onSelect, compact = fal
             <span className={`break-all leading-snug ${isFoxconn ? 'text-slate-800' : 'text-zinc-200'}`}>{machine.ip}</span>
           </div>
           <div className="flex items-start gap-1.5">
-            <span className="text-amber-500 shrink-0 mt-0.5">📍</span>
-            <span className={`wrap-break-word leading-snug ${isFoxconn ? 'text-slate-600' : 'text-zinc-400'}`}>{areaDisplay}</span>
+            <span className="text-amber-500 shrink-0 mt-0.5">📦</span>
+            <span className={`wrap-break-word leading-snug ${isFoxconn ? 'text-slate-600' : 'text-zinc-400'}`}>{productTypeDisplay}</span>
           </div>
         </div>
       </div>
@@ -110,7 +108,7 @@ export default function MachineStatusRectCard({ machine, onSelect, compact = fal
   return (
     <div
       onClick={() => onSelect && onSelect(machine)}
-      className={`relative p-3.5 rounded-2xl border transition-all duration-300 cursor-pointer flex flex-col justify-between group select-none h-full min-h-72.5 ${cardBorderClass}`}
+      className={`relative p-3.5 rounded-2xl border transition-all duration-300 cursor-pointer flex flex-col justify-between group select-none h-full min-h-48 ${cardBorderClass}`}
     >
       {/* 1. Header: Mã máy (Trái) & Trạng Thái Máy Nằm Ở Góc Trên Bên Phải */}
       <div>
@@ -189,36 +187,14 @@ export default function MachineStatusRectCard({ machine, onSelect, compact = fal
           </button>
         </div>
 
-        {/* CHƯƠNG TRÌNH - Tự động bẻ dòng xuống dưới khi tên recipe/HEX dài (break-all) */}
-        <div
-          className="flex items-start gap-2 font-bold text-[11px] py-0.5"
-          title={t('statusManagement.card.programTooltip', 'Chương trình: {{program}}', { program: machine.program })}
-        >
-          <span className="text-purple-500 dark:text-purple-400 text-xs shrink-0 font-bold mt-0.5">&lt;/&gt;</span>
-          <span className={`font-semibold break-all leading-snug ${isFoxconn ? 'text-slate-800' : 'text-zinc-100'}`}>
-            {machine.program}
-          </span>
-        </div>
-
-        {/* KHU VỰC - Tự động xuống dòng khi tên khu vực dài (wrap-break-word) */}
+        {/* LOẠI SẢN PHẨM (PRODUCT TYPE) */}
         <div
           className="flex items-start gap-2 text-[11px] py-0.5"
-          title={t('statusManagement.card.areaTooltip', 'Khu vực: {{area}}', { area: areaDisplay })}
+          title={t('statusManagement.card.productTypeTooltip', 'Loại sản phẩm: {{productType}}', { productType: productTypeDisplay })}
         >
-          <span className="text-amber-500 shrink-0 text-xs mt-0.5">🏢</span>
-          <span className={`font-medium wrap-break-word leading-snug ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
-            {areaDisplay}
-          </span>
-        </div>
-
-        {/* VỊ TRÍ - Tự động xuống dòng khi tên vị trí/trạm dài (wrap-break-word) */}
-        <div
-          className="flex items-start gap-2 text-[11px] py-0.5"
-          title={t('statusManagement.card.locationTooltip', 'Vị trí: {{location}}', { location: machine.location })}
-        >
-          <span className="text-emerald-500 shrink-0 text-xs mt-0.5">📍</span>
-          <span className={`font-bold text-[10.5px] wrap-break-word leading-snug ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
-            {machine.location}
+          <span className="text-amber-500 shrink-0 text-xs mt-0.5">📦</span>
+          <span className={`font-semibold wrap-break-word leading-snug ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
+            {productTypeDisplay}
           </span>
         </div>
       </div>

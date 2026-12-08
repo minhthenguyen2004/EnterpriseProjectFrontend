@@ -16,9 +16,7 @@ export default function MachineFlowRow({ machines = [], onSelectMachine }) {
 
   // Cập nhật căn giữa khi số lượng máy thay đổi
   useEffect(() => {
-    if (machines.length <= 4) {
-      setAlignCenter(true);
-    }
+    setAlignCenter(machines.length <= 4);
   }, [machines.length]);
 
   // Cuộn thủ công bằng nút bấm
@@ -177,19 +175,19 @@ export default function MachineFlowRow({ machines = [], onSelectMachine }) {
         ref={scrollRef}
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
-        className={`flex items-stretch gap-5 overflow-x-auto pb-2 pt-0.5 scroll-smooth focus:outline-none w-full ${
-          alignCenter ? 'justify-center' : 'justify-start'
-        }`}
+        className="overflow-x-auto pb-2 pt-0.5 scroll-smooth focus:outline-none w-full"
         style={{ scrollbarWidth: 'thin' }}
       >
-        {machines.map((machine, index) => (
-          <MachineCard
-            key={machine.id}
-            machine={machine}
-            index={index}
-            onSelect={onSelectMachine}
-          />
-        ))}
+        <div className={`flex items-stretch gap-5 w-max ${alignCenter ? 'mx-auto' : ''}`}>
+          {machines.map((machine, index) => (
+            <MachineCard
+              key={machine.id}
+              machine={machine}
+              index={index}
+              onSelect={onSelectMachine}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

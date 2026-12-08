@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import StepRoutingConfigCard from './StepRoutingConfigCard';
 import TwinStepInputCard from './TwinStepInputCard';
 import RoutingConfigsTable from './RoutingConfigsTable';
 import RoutingExplanation from './RoutingExplanation';
-import { DEFAULT_MACHINE_ROUTING_CONFIGS, DEFAULT_STEP_ROUTING } from '../../constants/formModalConstants';
+import { DEFAULT_STEP_ROUTING } from '../../constants/formModalConstants';
+import {
+  saveStepRoutingSettings,
+  createTwinStep,
+  updateTwinStep,
+  deleteTwinStep,
+} from '../../../../../services/machineConfigApi';
 
 /**
- * Tab 3: Routing Configs (Cấu hình định tuyến & trạm song song)
- * Quản lý Step Routing (Main Key, Mode) và danh sách Twin Steps (Allow Swap, Picker)
+ * Tab 3: Routing Configs (Cấu hình định tuyến & trạm song song - step_configs)
  */
 export default function MachineRoutingConfigsTab({
   formData = {},
@@ -16,29 +21,32 @@ export default function MachineRoutingConfigsTab({
   isFoxconn = false
 }) {
   const { t } = useTranslation('machine');
-  // Trích xuất thông tin cơ bản từ 1/3 cột trái
-  const defaultProduct = formData.productName || 'NVIDIA HGX B200';
-  const defaultLine = formData.line || formData.lineName || 'Line 01 - High-Speed SMT';
-  const defaultStepCode = (formData.step || 'ST01').split(' - ')[0].trim() || 'ST01';
+  const machineId = formData?.id;
+  const defaultProduct = formData.productType
+    ? `${formData.productName || ''}(${formData.productType})`
+    : (formData.productName || '');
+  const defaultLine = formData.line || formData.lineName || '';
+  const defaultStepCode = String(formData.step || '').split(' - ')[0].trim();
 
-  // Lấy danh sách gợi ý key từ validationKeys
   const suggestedKeys = Array.isArray(formData.validationKeys)
     ? formData.validationKeys.map(k => k.keyName).filter(Boolean)
-    : ['BARCODE_MAIN', 'MAC_ADDRESS'];
+    : [];
 
-  // State cấu hình bước công đoạn (Step Routing)
   const [stepRoutingState, setStepRoutingState] = useState({
     mainKey: formData.stepRouting?.mainKey || DEFAULT_STEP_ROUTING.mainKey,
     mode: formData.stepRouting?.mode !== undefined ? formData.stepRouting.mode : DEFAULT_STEP_ROUTING.mode
   });
   const [stepRoutingErrors, setStepRoutingErrors] = useState({});
 
-  // State danh sách Routing Configs (Twin Steps)
-  const routingConfigs = Array.isArray(formData.routingConfigs)
-    ? formData.routingConfigs
-    : DEFAULT_MACHINE_ROUTING_CONFIGS;
+  useEffect(() => {
+    setStepRoutingState({
+      mainKey: formData.stepRouting?.mainKey || DEFAULT_STEP_ROUTING.mainKey,
+      mode: formData.stepRouting?.mode !== undefined ? formData.stepRouting.mode : DEFAULT_STEP_ROUTING.mode
+    });
+  }, [formData.stepRouting]);
 
-  // State form thêm/sửa Twin Step
+  const routingConfigs = Array.isArray(formData.routingConfigs) ? formData.routingConfigs : [];
+
   const initialTwinForm = {
     twinStep: '',
     allowCarrierSwap: false,
@@ -49,16 +57,18 @@ export default function MachineRoutingConfigsTab({
   const [editingId, setEditingId] = useState(null);
   const [twinStepErrors, setTwinStepErrors] = useState({});
   const [feedbackToast, setFeedbackToast] = useState(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-  // Hiển thị toast thông báo phản hồi
   const showToast = (message, type = 'success') => {
     setFeedbackToast({ message, type });
     setTimeout(() => {
       setFeedbackToast(null);
-    }, 3000);
+    }, 3500);
   };
 
-  // 1. Handlers cho Step Routing Config (Khung 1)
+  const getApiErr = (err, fallback) =>
+    err?.response?.data?.message || err?.message || fallback;
+
   const handleStepFieldChange = (field, value) => {
     setStepRoutingState(prev => ({ ...prev, [field]: value }));
     if (stepRoutingErrors[field]) {
@@ -66,7 +76,8 @@ export default function MachineRoutingConfigsTab({
     }
   };
 
-  const handleSaveStepConfig = () => {
+  const handleSaveStepConfig = async () => {
+    if (isSaving) return;
     const errors = {};
     if (!stepRoutingState.mainKey?.trim()) {
       errors.mainKey = t('modals.form.routingConfigs.errMainKeyRequired');
@@ -79,19 +90,48 @@ export default function MachineRoutingConfigsTab({
 
     const updatedStepRouting = {
       mainKey: stepRoutingState.mainKey.trim().toUpperCase(),
-      mode: Number(stepRoutingState.mode)
+      mode: Number(stepRoutingState.mode),
+      _saved: true
     };
 
-    if (onChange) {
-      onChange('stepRouting', updatedStepRouting);
+    if (!machineId) {
+      onChange?.('stepRouting', updatedStepRouting);
+      showToast(
+        t('modals.form.routingConfigs.toastSaveStep', {
+          key: updatedStepRouting.mainKey,
+          mode: updatedStepRouting.mode
+        }),
+        'success'
+      );
+      return;
     }
-    showToast(
-      t('modals.form.routingConfigs.toastSaveStep', { key: updatedStepRouting.mainKey, mode: updatedStepRouting.mode }),
-      'success'
-    );
+
+    setIsSaving(true);
+    try {
+      const response = await saveStepRoutingSettings(machineId, {
+        mainKey: updatedStepRouting.mainKey,
+        mode: updatedStepRouting.mode
+      });
+      if (response) {
+        onChange?.('stepRouting', response.stepRouting || updatedStepRouting);
+        if (Array.isArray(response.routingConfigs)) {
+          onChange?.('routingConfigs', response.routingConfigs);
+        }
+      }
+      showToast(
+        t('modals.form.routingConfigs.toastSaveStep', {
+          key: updatedStepRouting.mainKey,
+          mode: updatedStepRouting.mode
+        }),
+        'success'
+      );
+    } catch (err) {
+      showToast(getApiErr(err, 'Không thể lưu cấu hình Step Routing.'), 'error');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
-  // 2. Handlers cho Twin Step Config (Khung 2)
   const handleTwinFieldChange = (field, value) => {
     setTwinStepForm(prev => ({ ...prev, [field]: value }));
     if (twinStepErrors[field]) {
@@ -105,16 +145,16 @@ export default function MachineRoutingConfigsTab({
     setTwinStepErrors({});
   };
 
-  const handleSaveTwinStep = () => {
+  const handleSaveTwinStep = async () => {
+    if (isSaving) return;
     const errors = {};
     const parsedNumber = Number(twinStepForm.twinStep);
 
-    if (!twinStepForm.twinStep) {
+    if (String(twinStepForm.twinStep ?? '').trim() === '') {
       errors.twinStep = t('modals.form.routingConfigs.errTwinRequired');
-    } else if (isNaN(parsedNumber) || parsedNumber <= 0) {
+    } else if (isNaN(parsedNumber) || parsedNumber < 0) {
       errors.twinStep = t('modals.form.routingConfigs.errTwinNumber');
     } else {
-      // Kiểm tra trùng lặp
       const isDuplicate = routingConfigs.some(
         item => item.id !== editingId && Number(item.twinStep) === parsedNumber
       );
@@ -128,43 +168,57 @@ export default function MachineRoutingConfigsTab({
       return;
     }
 
-    let updatedConfigs;
-    if (editingId) {
-      // Đang sửa
-      updatedConfigs = routingConfigs.map(item =>
-        item.id === editingId
-          ? {
-              ...item,
-              twinStep: parsedNumber,
-              mode: stepRoutingState.mode,
-              allowCarrierSwap: !!twinStepForm.allowCarrierSwap,
-              isPicker: !!twinStepForm.isPicker
-            }
-          : item
-      );
-      showToast(t('modals.form.routingConfigs.toastUpdateTwin', { step: parsedNumber }), 'success');
-    } else {
-      // Thêm mới
-      const newItem = {
-        id: Date.now(),
-        product: defaultProduct,
-        line: defaultLine,
-        step: defaultStepCode,
-        twinStep: parsedNumber,
-        mode: stepRoutingState.mode,
-        allowCarrierSwap: !!twinStepForm.allowCarrierSwap,
-        isPicker: !!twinStepForm.isPicker,
-        isActive: true
-      };
-      updatedConfigs = [...routingConfigs, newItem];
-      showToast(t('modals.form.routingConfigs.toastAddTwin', { step: parsedNumber }), 'success');
+    const payload = {
+      twinStep: parsedNumber,
+      mode: Number(stepRoutingState.mode),
+      allowCarrierSwap: !!twinStepForm.allowCarrierSwap,
+      isPicker: !!twinStepForm.isPicker
+    };
+
+    if (!machineId) {
+      let updatedConfigs;
+      if (editingId) {
+        updatedConfigs = routingConfigs.map(item =>
+          item.id === editingId ? { ...item, ...payload } : item
+        );
+        showToast(t('modals.form.routingConfigs.toastUpdateTwin', { step: parsedNumber }), 'success');
+      } else {
+        const newItem = {
+          id: Date.now(),
+          product: defaultProduct,
+          line: defaultLine,
+          step: defaultStepCode,
+          ...payload,
+          sfcTriggerStep: null,
+          isActive: true
+        };
+        updatedConfigs = [...routingConfigs, newItem];
+        showToast(t('modals.form.routingConfigs.toastAddTwin', { step: parsedNumber }), 'success');
+      }
+      onChange?.('routingConfigs', updatedConfigs);
+      handleCancelTwinStep();
+      return;
     }
 
-    if (onChange) {
-      onChange('routingConfigs', updatedConfigs);
+    setIsSaving(true);
+    try {
+      let updatedConfigs;
+      if (editingId) {
+        const saved = await updateTwinStep(machineId, editingId, payload);
+        updatedConfigs = routingConfigs.map(item => (item.id === editingId ? saved : item));
+        showToast(t('modals.form.routingConfigs.toastUpdateTwin', { step: parsedNumber }), 'success');
+      } else {
+        const saved = await createTwinStep(machineId, payload);
+        updatedConfigs = [...routingConfigs, saved];
+        showToast(t('modals.form.routingConfigs.toastAddTwin', { step: parsedNumber }), 'success');
+      }
+      onChange?.('routingConfigs', updatedConfigs);
+      handleCancelTwinStep();
+    } catch (err) {
+      showToast(getApiErr(err, 'Không thể lưu cấu hình Twin Step.'), 'error');
+    } finally {
+      setIsSaving(false);
     }
-
-    handleCancelTwinStep();
   };
 
   const handleEditTwinStep = (item) => {
@@ -177,32 +231,50 @@ export default function MachineRoutingConfigsTab({
     setTwinStepErrors({});
   };
 
-  const handleDeleteTwinStep = (item) => {
-    if (window.confirm(t('modals.form.routingConfigs.confirmDeleteTwin', { step: item.twinStep }))) {
+  const handleDeleteTwinStep = async (item) => {
+    if (!window.confirm(t('modals.form.routingConfigs.confirmDeleteTwin', { step: item.twinStep }))) {
+      return;
+    }
+
+    if (!machineId) {
       const updatedConfigs = routingConfigs.filter(r => r.id !== item.id);
-      if (onChange) {
-        onChange('routingConfigs', updatedConfigs);
-      }
-      if (editingId === item.id) {
-        handleCancelTwinStep();
-      }
+      onChange?.('routingConfigs', updatedConfigs);
+      if (editingId === item.id) handleCancelTwinStep();
       showToast(t('modals.form.routingConfigs.toastDeleteTwin', { step: item.twinStep }), 'info');
+      return;
+    }
+
+    try {
+      await deleteTwinStep(machineId, item.id);
+      const updatedConfigs = routingConfigs.filter(r => r.id !== item.id);
+      onChange?.('routingConfigs', updatedConfigs);
+      if (editingId === item.id) handleCancelTwinStep();
+      showToast(t('modals.form.routingConfigs.toastDeleteTwin', { step: item.twinStep }), 'info');
+    } catch (err) {
+      showToast(getApiErr(err, 'Không thể xóa Twin Step.'), 'error');
     }
   };
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar my-2 space-y-3 pr-1 pb-10">
-      {/* Toast thông báo phản hồi nhanh */}
       {feedbackToast && (
         <div
           className={`px-3.5 py-2 rounded-xl text-xs font-bold border shadow-md flex items-center justify-between gap-3 animate-fade-in ${
-            feedbackToast.type === 'info'
-              ? 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/80 dark:text-amber-200 dark:border-amber-700'
-              : 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/80 dark:text-emerald-200 dark:border-emerald-700'
+            feedbackToast.type === 'error'
+              ? isFoxconn
+                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                : 'bg-rose-950/80 text-rose-200 border-rose-700'
+              : feedbackToast.type === 'info'
+              ? isFoxconn
+                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                : 'bg-amber-950/80 text-amber-200 border-amber-700'
+              : isFoxconn
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              : 'bg-emerald-950/80 text-emerald-200 border-emerald-700'
           }`}
         >
           <div className="flex items-center gap-2">
-            <span>{feedbackToast.type === 'info' ? 'ℹ️' : '✅'}</span>
+            <span>{feedbackToast.type === 'error' ? '⚠️' : feedbackToast.type === 'info' ? 'ℹ️' : '✅'}</span>
             <span>{feedbackToast.message}</span>
           </div>
           <button
@@ -215,7 +287,6 @@ export default function MachineRoutingConfigsTab({
         </div>
       )}
 
-      {/* 1. Khung Cấu hình Bước / Công đoạn (Step Routing Settings) */}
       <StepRoutingConfigCard
         stepRoutingState={stepRoutingState}
         errors={stepRoutingErrors}
@@ -225,7 +296,6 @@ export default function MachineRoutingConfigsTab({
         onSave={handleSaveStepConfig}
       />
 
-      {/* 2. Khung Thiết lập Trạm Song song (Add Twin Step Config) */}
       <TwinStepInputCard
         twinStepForm={twinStepForm}
         errors={twinStepErrors}
@@ -236,7 +306,6 @@ export default function MachineRoutingConfigsTab({
         onSave={handleSaveTwinStep}
       />
 
-      {/* 3. Bảng Danh Sách Cấu Hình Định Tuyến */}
       <RoutingConfigsTable
         routingConfigs={routingConfigs}
         editingId={editingId}
@@ -249,7 +318,6 @@ export default function MachineRoutingConfigsTab({
         onDeleteClick={handleDeleteTwinStep}
       />
 
-      {/* 4. Khung Giải Nghĩa & Ý Nghĩa Nghiệp Vụ */}
       <RoutingExplanation isFoxconn={isFoxconn} />
     </div>
   );

@@ -531,7 +531,7 @@
       "RUN": "运行中",
       "IDLE": "待机 / 等料",
       "STOP": "停机 / 保养",
-      "ERROR": "报警 / 故障"
+      "ERROR": "ERROR"
     },
     "analytics": {
       "topErrorsTitle": "1. TOP ERROR CODES (频发故障代码)",

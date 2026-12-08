@@ -1,4 +1,4 @@
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid } from 'recharts';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, ReferenceLine, CartesianGrid, LabelList } from 'recharts';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../../hooks/useTheme';
 
@@ -6,6 +6,14 @@ export default function MachineHourlyYieldChart({ data = [] }) {
   const { t } = useTranslation('autoline');
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
+
+  // Tự động zoom trục Y theo khoảng biến động thực tế để nhìn rõ chênh lệch giữa các giờ
+  const rates = data.map((d) => Number(d.yieldRate)).filter((v) => !Number.isNaN(v));
+  const minRate = rates.length > 0 ? Math.min(...rates, 98) : 95;
+  const yMin =
+    minRate >= 90
+      ? Math.max(0, Math.floor(minRate - 2))
+      : Math.max(0, Math.floor((minRate - 5) / 10) * 10);
 
   const CustomTooltip = ({ active, payload }) => {
     if (active && payload && payload.length) {
@@ -76,28 +84,43 @@ export default function MachineHourlyYieldChart({ data = [] }) {
         </span>
       </div>
 
-      <div className="h-44 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke={isFoxconn ? '#e2e8f0' : '#27272a'}
-              vertical={false}
-            />
-            <XAxis
-              dataKey="hour"
-              tickLine={false}
-              axisLine={{ stroke: isFoxconn ? '#cbd5e1' : '#3f3f46' }}
-              tick={{
-                fill: isFoxconn ? '#64748b' : '#ffffff',
-                fontSize: 9,
-                fontWeight: 600,
-              }}
-              interval={0}
-              tickFormatter={(v) => v.split(' - ')[0]}
-            />
+      <div
+        className="h-46 w-full overflow-x-auto overflow-y-hidden pb-1"
+        style={{ scrollbarWidth: 'thin' }}
+      >
+        <div
+          style={{
+            width: data.length > 6 ? `${data.length * 64}px` : '100%',
+            minWidth: '100%',
+            height: '100%',
+          }}
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={data}
+              barCategoryGap="28%"
+              margin={{ top: 18, right: 12, left: -12, bottom: 0 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke={isFoxconn ? '#e2e8f0' : '#27272a'}
+                vertical={false}
+              />
+              <XAxis
+                dataKey="hour"
+                padding={{ left: 10, right: 10 }}
+                tickLine={false}
+                axisLine={{ stroke: isFoxconn ? '#cbd5e1' : '#3f3f46' }}
+                tick={{
+                  fill: isFoxconn ? '#64748b' : '#ffffff',
+                  fontSize: 9,
+                  fontWeight: 600,
+                }}
+                interval={0}
+                tickFormatter={(v) => v.split(' - ')[0]}
+              />
             <YAxis
-              domain={[0, 100]}
+              domain={[yMin, 100]}
               tickLine={false}
               axisLine={{ stroke: isFoxconn ? '#cbd5e1' : '#3f3f46' }}
               tick={{
@@ -105,7 +128,6 @@ export default function MachineHourlyYieldChart({ data = [] }) {
                 fontSize: 9,
                 fontWeight: 700,
               }}
-              ticks={[0, 25, 50, 75, 100]}
               tickFormatter={(v) => `${v}%`}
             />
             <Tooltip content={<CustomTooltip />} />
@@ -126,9 +148,21 @@ export default function MachineHourlyYieldChart({ data = [] }) {
               fill={isFoxconn ? '#002766' : '#76B900'}
               radius={[4, 4, 0, 0]}
               maxBarSize={28}
-            />
+            >
+              <LabelList
+                dataKey="yieldRate"
+                position="top"
+                formatter={(v) => `${v}%`}
+                style={{
+                  fill: isFoxconn ? '#0f172a' : '#e4e4e7',
+                  fontSize: 9,
+                  fontWeight: 700,
+                }}
+              />
+            </Bar>
           </BarChart>
         </ResponsiveContainer>
+        </div>
       </div>
     </div>
   );

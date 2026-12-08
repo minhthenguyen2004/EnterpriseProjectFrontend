@@ -209,18 +209,20 @@ export default function AuditLogsTable({
                   }`}
                 >
                   {/* Cột 1: ID */}
-                  <td className="py-2 px-3 font-bold text-xs text-slate-400 dark:text-zinc-500">
+                  <td className={`py-2 px-3 font-bold text-xs ${isFoxconn ? 'text-slate-500' : 'text-zinc-400'}`}>
                     #{item.id}
                   </td>
 
                   {/* Cột 2: Time / Operator (Mã nhân viên kèm tên nhân viên) */}
                   <td className="py-2 px-3">
                     <div className="flex flex-col">
-                      <span className="font-bold text-[10px] text-slate-500 dark:text-zinc-400">
+                      <span className={`font-bold text-[10px] ${isFoxconn ? 'text-slate-500' : 'text-zinc-400'}`}>
                         {item.timestamp}
                       </span>
-                      <span className="font-bold text-xs text-slate-800 dark:text-zinc-100 flex items-center gap-1 mt-0.5">
-                        <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-200/60 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
+                      <span className={`font-bold text-xs flex items-center gap-1 mt-0.5 ${isFoxconn ? 'text-slate-800' : 'text-zinc-100'}`}>
+                        <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                          isFoxconn ? 'bg-slate-200/70 text-slate-700' : 'bg-zinc-800 text-zinc-200'
+                        }`}>
                           {item.operatorId}
                         </span>
                         <span className={`${isFoxconn ? 'text-blue-600' : 'text-[#76B900]'} font-bold`}>{item.operatorName}</span>

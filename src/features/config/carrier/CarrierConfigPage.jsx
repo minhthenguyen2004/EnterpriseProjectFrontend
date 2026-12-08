@@ -66,6 +66,7 @@ export default function CarrierConfigPage() {
     isRefreshing,
     lastUpdated,
     refreshData,
+    error,
 
     // Thao tác
     lockCarrier,
@@ -91,27 +92,43 @@ export default function CarrierConfigPage() {
   };
 
   // Làm mới dữ liệu kèm thông báo toast
-  const handleRefresh = () => {
-    refreshData();
-    showToast(t('config.toast.refresh'));
+  const handleRefresh = async () => {
+    try {
+      await refreshData();
+      showToast(t('config.toast.refresh'));
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || 'Làm mới thất bại.');
+    }
   };
 
   // Thao tác Khóa
-  const handleConfirmLock = (carrierId, reason) => {
-    lockCarrier(carrierId, reason);
-    showToast(t('config.toast.lock', { id: carrierId }));
+  const handleConfirmLock = async (carrierId, reason) => {
+    try {
+      await lockCarrier(carrierId, reason);
+      showToast(t('config.toast.lock', { id: carrierId }));
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || 'Khóa khay thất bại.');
+    }
   };
 
   // Thao tác Mở khóa
-  const handleConfirmUnlock = (carrierId) => {
-    unlockCarrier(carrierId);
-    showToast(t('config.toast.unlock', { id: carrierId }));
+  const handleConfirmUnlock = async (carrierId) => {
+    try {
+      await unlockCarrier(carrierId);
+      showToast(t('config.toast.unlock', { id: carrierId }));
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || 'Mở khóa khay thất bại.');
+    }
   };
 
   // Thao tác Kiểm định
-  const handleConfirmInspect = (carrierId, inspectionData) => {
-    inspectCarrier(carrierId, inspectionData);
-    showToast(t('config.toast.inspect', { id: carrierId }));
+  const handleConfirmInspect = async (carrierId, inspectionData) => {
+    try {
+      await inspectCarrier(carrierId, inspectionData);
+      showToast(t('config.toast.inspect', { id: carrierId }));
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || 'Kiểm định khay thất bại.');
+    }
   };
 
   return (
@@ -158,6 +175,18 @@ export default function CarrierConfigPage() {
         onTabChange={setActiveTab}
         kpiStats={kpiStats}
       />
+
+      {error && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-xs font-semibold ${
+            isFoxconn
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-rose-950/40 border-rose-500/40 text-rose-300'
+          }`}
+        >
+          {error}
+        </div>
+      )}
 
       {/* Tab 1: Giám Sát Thời Gian Thực (Active theo mặc định) */}
       {activeTab === 'realtime' && (

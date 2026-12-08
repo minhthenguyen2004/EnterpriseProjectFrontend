@@ -95,7 +95,7 @@ export default function MachineRuntimeWidget({ runtimeOverview }) {
             {t('management.analytics.lineDetails')}
           </div>
           <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-            {machineDetails?.map((m) => {
+            {machineDetails?.map((m, idx) => {
               const totalM = (m.run + m.idle + m.stop + m.error) || 8;
               const runPct = Number(((m.run / totalM) * 100).toFixed(1));
               const idlePct = Number(((m.idle / totalM) * 100).toFixed(1));
@@ -104,7 +104,7 @@ export default function MachineRuntimeWidget({ runtimeOverview }) {
 
               return (
                 <div
-                  key={m.name}
+                  key={m.id ?? `${m.name}-${idx}`}
                   className={`p-1.5 rounded-xl border flex items-center justify-between text-[11px] transition-all hover:shadow-xs ${
                     isFoxconn ? 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/80' : 'bg-zinc-800/80 border-zinc-700 text-white hover:bg-zinc-800'
                   }`}

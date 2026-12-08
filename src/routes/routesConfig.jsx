@@ -40,6 +40,10 @@ export const protectedRoutes = [
     element: <Navigate to="/autoline-management" replace />,
   },
   {
+    path: '/dashboard',
+    element: <Navigate to="/autoline-management" replace />,
+  },
+  {
     path: '/autoline-management',
     element: <AutomationLineManagement />,
   },

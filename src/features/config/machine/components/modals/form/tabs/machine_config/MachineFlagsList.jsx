@@ -32,27 +32,35 @@ export default function MachineFlagsList({
       <div className="grid grid-cols-1 gap-2.5">
         {MACHINE_FLAGS_CONFIG.map((flag) => {
           const isChecked = Boolean(formData[flag.key]);
+          const isDisabled = flag.key !== 'isAutoLine' && !formData.isAutoLine;
           const flagLabel = flag.labelKey ? t(flag.labelKey) : flag.label;
           const flagDesc = flag.descKey ? t(flag.descKey) : flag.description;
 
           return (
             <label
               key={flag.key}
-              className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all cursor-pointer select-none ${
-                isChecked
+              className={`flex items-start gap-3.5 p-3 rounded-xl border transition-all select-none ${
+                isDisabled
                   ? isFoxconn
-                    ? 'bg-blue-50/70 border-blue-300 shadow-xs'
-                    : 'bg-zinc-800/80 border-[#76B900]/50 shadow-[0_0_12px_rgba(118,185,0,0.15)]'
+                    ? 'bg-slate-50/60 border-slate-200 opacity-55 cursor-not-allowed'
+                    : 'bg-zinc-900/30 border-zinc-800/70 opacity-50 cursor-not-allowed'
+                  : isChecked
+                  ? isFoxconn
+                    ? 'bg-blue-50/70 border-blue-300 shadow-xs cursor-pointer'
+                    : 'bg-zinc-800/80 border-[#76B900]/50 shadow-[0_0_12px_rgba(118,185,0,0.15)] cursor-pointer'
                   : isFoxconn
-                  ? 'bg-white border-slate-200 hover:bg-slate-50/80'
-                  : 'bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800/40'
+                  ? 'bg-white border-slate-200 hover:bg-slate-50/80 cursor-pointer'
+                  : 'bg-zinc-900/60 border-zinc-800 hover:bg-zinc-800/40 cursor-pointer'
               }`}
             >
               <input
                 type="checkbox"
                 checked={isChecked}
-                onChange={(e) => onChange && onChange(flag.key, e.target.checked)}
-                className={`mt-0.5 w-4 h-4 rounded cursor-pointer transition-colors ${
+                disabled={isDisabled}
+                onChange={(e) => !isDisabled && onChange && onChange(flag.key, e.target.checked)}
+                className={`mt-0.5 w-4 h-4 rounded transition-colors ${
+                  isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'
+                } ${
                   isFoxconn
                     ? 'accent-blue-600 border-slate-300 text-blue-600'
                     : 'accent-[#76B900] border-zinc-700 text-[#76B900]'

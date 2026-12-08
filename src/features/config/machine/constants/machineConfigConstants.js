@@ -80,19 +80,19 @@ export const ACTION_FILTER_OPTIONS = [
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
-// Danh sách các cột của bảng
+// Danh sách các cột của bảng (thu gọn độ rộng để các cột sát nhau, dễ nhìn)
 export const MACHINE_TABLE_COLUMNS = [
-  { id: 'customer', labelKey: 'table.cols.customer', label: 'Customer', field: 'customer', width: 'w-28 min-w-[110px]' },
-  { id: 'factory', labelKey: 'table.cols.factory', label: 'Factory', field: 'factory', width: 'w-44 min-w-[170px]' },
-  { id: 'floor', labelKey: 'table.cols.floor', label: 'Floor', field: 'floor', width: 'w-20 min-w-[80px]' },
-  { id: 'productName', labelKey: 'table.cols.productName', label: 'Product Name', field: 'productName', width: 'w-44 min-w-[170px]' },
-  { id: 'productType', labelKey: 'table.cols.productType', label: 'Prod. Type', field: 'productType', width: 'w-44 min-w-[170px]' },
-  { id: 'lineName', labelKey: 'table.cols.lineName', label: 'Line Name', field: 'lineName', width: 'w-48 min-w-[190px]' },
-  { id: 'step', labelKey: 'table.cols.step', label: 'Step', field: 'step', width: 'w-48 min-w-[190px]' },
-  { id: 'keys', labelKey: 'table.cols.keys', label: 'Keys', field: 'keys', width: 'w-32 min-w-[125px]' },
-  { id: 'groupName', labelKey: 'table.cols.groupName', label: 'Group Name', field: 'groupName', width: 'w-48 min-w-[190px]' },
-  { id: 'machineName', labelKey: 'table.cols.machineName', label: 'Machine Name', field: 'machineName', width: 'w-52 min-w-[205px]' },
-  { id: 'stationIp', labelKey: 'table.cols.stationIp', label: 'IP Address', field: 'stationIp', width: 'w-36 min-w-[140px]' },
-  { id: 'hostName', labelKey: 'table.cols.hostName', label: 'Host Name', field: 'hostName', width: 'w-48 min-w-[190px]' },
-  { id: 'actions', labelKey: 'table.cols.actions', label: 'Thao tác', field: 'actions', width: 'w-36 min-w-[145px]', isAction: true }
+  { id: 'customer', labelKey: 'table.cols.customer', label: 'Customer', field: 'customer', width: 'w-24' },
+  { id: 'factory', labelKey: 'table.cols.factory', label: 'Factory', field: 'factory', width: 'w-28' },
+  { id: 'floor', labelKey: 'table.cols.floor', label: 'Floor', field: 'floor', width: 'w-16' },
+  { id: 'productName', labelKey: 'table.cols.productName', label: 'Product Name', field: 'productName', width: 'w-32' },
+  { id: 'productType', labelKey: 'table.cols.productType', label: 'Prod. Type', field: 'productType', width: 'w-32' },
+  { id: 'lineName', labelKey: 'table.cols.lineName', label: 'Line Name', field: 'lineName', width: 'w-32' },
+  { id: 'step', labelKey: 'table.cols.step', label: 'Step', field: 'step', width: 'w-24' },
+  { id: 'keys', labelKey: 'table.cols.keys', label: 'Keys', field: 'keys', width: 'w-20' },
+  { id: 'groupName', labelKey: 'table.cols.groupName', label: 'Group Name', field: 'groupName', width: 'w-32' },
+  { id: 'machineName', labelKey: 'table.cols.machineName', label: 'Machine Name', field: 'machineName', width: 'w-36' },
+  { id: 'stationIp', labelKey: 'table.cols.stationIp', label: 'IP Address', field: 'stationIp', width: 'w-28' },
+  { id: 'hostName', labelKey: 'table.cols.hostName', label: 'Host Name', field: 'hostName', width: 'w-32' },
+  { id: 'actions', labelKey: 'table.cols.actions', label: 'Thao tác', field: 'actions', width: 'w-28', isAction: true }
 ];
