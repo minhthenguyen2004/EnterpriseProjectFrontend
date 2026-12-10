@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
 import MachineStatusRectCard from './MachineStatusRectCard';
@@ -16,6 +16,27 @@ export default function MachineCardGrid({
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
   const [viewMode, setViewMode] = useState('standard'); // 'standard' | 'compact'
+  const [gridZoom, setGridZoom] = useState(1);
+  const gridContainerRef = useRef(null);
+
+  useEffect(() => {
+    const el = gridContainerRef.current;
+    if (!el) return;
+
+    const handleWheel = (e) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      setGridZoom((prev) => {
+        const next = Math.round((prev + delta) * 10) / 10;
+        return Math.min(1.8, Math.max(0.5, next));
+      });
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => el.removeEventListener('wheel', handleWheel);
+  }, []);
 
   return (
     <div className="space-y-3.5">
@@ -48,8 +69,43 @@ export default function MachineCardGrid({
           )}
         </div>
 
-        {/* Nhóm công cụ bên phải: Chuyển đổi View Mode & Sắp xếp */}
+        {/* Nhóm công cụ bên phải: Zoom lưới, Chuyển đổi View Mode & Sắp xếp */}
         <div className="flex items-center gap-2.5 self-end sm:self-auto">
+          {/* Điều khiển thu phóng riêng lưới máy (Ctrl + Cuộn chuột hoặc bấm nút) */}
+          <div
+            className={`flex items-center p-0.5 rounded-xl border text-[11px] font-bold ${
+              isFoxconn
+                ? 'bg-slate-100 border-slate-200 text-slate-700'
+                : 'bg-zinc-900 border-zinc-800 text-zinc-300'
+            }`}
+            title="Thu phóng danh sách máy (Ctrl + Cuộn chuột)"
+          >
+            <button
+              type="button"
+              onClick={() => setGridZoom((prev) => Math.max(0.5, Math.round((prev - 0.1) * 10) / 10))}
+              className="px-2 py-1 rounded-lg hover:bg-white/70 dark:hover:bg-zinc-800 cursor-pointer"
+              title="Thu nhỏ danh sách máy"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              onClick={() => setGridZoom(1)}
+              className="px-1.5 py-1 rounded-lg hover:bg-white/70 dark:hover:bg-zinc-800 cursor-pointer font-mono min-w-11 text-center"
+              title="Đặt lại 100%"
+            >
+              {Math.round(gridZoom * 100)}%
+            </button>
+            <button
+              type="button"
+              onClick={() => setGridZoom((prev) => Math.min(1.8, Math.round((prev + 0.1) * 10) / 10))}
+              className="px-2 py-1 rounded-lg hover:bg-white/70 dark:hover:bg-zinc-800 cursor-pointer"
+              title="Phóng to danh sách máy"
+            >
+              +
+            </button>
+          </div>
+
           {/* Bộ chuyển đổi chế độ xem: Tiêu chuẩn vs Thu gọn */}
           <div
             className={`flex items-center p-0.5 rounded-xl border text-xs font-bold ${
@@ -118,8 +174,10 @@ export default function MachineCardGrid({
       {/* Lưới các ô hình chữ nhật: Tự động co giãn / cuộn dòng theo kích thước màn hình và mức zoom */}
       {machines.length > 0 ? (
         <div
-          className={`grid ${viewMode === 'compact' ? 'gap-2.5' : 'gap-3.5'} transition-all duration-300`}
+          ref={gridContainerRef}
+          className={`grid ${viewMode === 'compact' ? 'gap-2.5' : 'gap-3.5'} transition-all duration-150`}
           style={{
+            zoom: gridZoom,
             gridTemplateColumns:
               viewMode === 'compact'
                 ? 'repeat(auto-fill, minmax(min(100%, 160px), 1fr))'

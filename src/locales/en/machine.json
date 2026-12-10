@@ -658,10 +658,10 @@
       },
       "statusOptions": {
         "all": "All Statuses",
-        "RUN": "Running (RUN)",
-        "IDLE": "Idle / Waiting (IDLE)",
-        "STOP": "Stopped (STOP)",
-        "ERROR": "Alarm / Error (ERROR)"
+        "RUN": "RUN",
+        "IDLE": "IDLE",
+        "STOP": "STOP",
+        "ERROR": "ERROR"
       },
       "btnReset": "Reset to Default",
       "btnApply": "Apply Filters"
@@ -701,9 +701,9 @@
       "locationTooltip": "Location: {{location}}"
     },
     "status": {
-      "RUN": "RUNNING",
+      "RUN": "RUN",
       "IDLE": "IDLE",
-      "STOP": "STOPPED",
+      "STOP": "STOP",
       "ERROR": "ERROR"
     }
   }

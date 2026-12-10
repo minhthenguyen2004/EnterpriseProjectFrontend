@@ -137,13 +137,15 @@ export default function AoiDataTab({
                   <th className="py-2.5 px-3">{t('management.machineModal.aoiTab.step')}</th>
                   <th className="py-2.5 px-2.5 font-bold">{t('management.machineModal.aoiTab.camera')}</th>
                   <th className="py-2.5 px-2.5">{t('management.machineModal.aoiTab.pov')}</th>
+                  <th className="py-2.5 px-2.5">{t('management.machineModal.aoiTab.location', 'Location')}</th>
+                  <th className="py-2.5 px-2.5">{t('management.machineModal.aoiTab.component', 'Component')}</th>
                   <th className="py-2.5 px-2.5 text-center">{t('management.machineModal.aoiTab.result')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/60 text-[11px]">
                 {filteredData.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="py-8 text-center text-slate-400 dark:text-zinc-500 font-sans">
+                    <td colSpan="8" className="py-8 text-center text-slate-400 dark:text-zinc-500 font-sans">
                       {t('management.machineModal.aoiTab.noData')}
                     </td>
                   </tr>
@@ -201,6 +203,16 @@ export default function AoiDataTab({
                           isFoxconn ? 'text-slate-600' : 'text-zinc-400'
                         }`}>
                           {item.pov}
+                        </td>
+                        <td className={`py-2 px-2.5 text-[10px] ${
+                          isFoxconn ? 'text-slate-600' : 'text-zinc-300'
+                        }`}>
+                          {item.location || '-'}
+                        </td>
+                        <td className={`py-2 px-2.5 text-[10px] ${
+                          isFoxconn ? 'text-slate-600' : 'text-zinc-300'
+                        }`}>
+                          {item.component || '-'}
                         </td>
                         <td className="py-2 px-2.5 text-center">
                           <span

@@ -97,20 +97,20 @@ export default function StageDetailHistoryModal({
 
           {/* Operation Metrics Grid */}
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800">
-              <span className="text-[10px] font-bold text-black uppercase block">
+            <div className={`${isFoxconn ? 'bg-white' : 'bg-zinc-900'} p-3 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800`}>
+              <span className={`${isFoxconn ? 'text-black' : 'text-white'} text-[10px] font-bold text-black uppercase block`}>
                 {t('operations.stageDetailModal.operator')}
               </span>
-              <span className="font-semibold text-slate-800 dark:text-zinc-200 mt-1 block">
+              <span className={`${isFoxconn ? 'text-black' : 'text-white'} font-semibold text-slate-800 dark:text-zinc-200 mt-1 block`}>
                 {stepData.inspectorId || t('operations.stageDetailModal.defaultOperator')}
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800">
-              <span className="text-[10px] font-bold text-black uppercase block">
+            <div className={`${isFoxconn ? 'bg-white' : 'bg-zinc-900'} p-3 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800`}>
+              <span className={`${isFoxconn ? 'text-black' : 'text-white'} text-[10px] font-bold text-black uppercase block`}>
                 {t('operations.stageDetailModal.cycleTime')}
               </span>
-              <span className="font-mono font-bold text-slate-800 dark:text-zinc-200 mt-1 block">
+              <span className={`${isFoxconn ? 'text-black' : 'text-white'} font-semibold text-slate-800 dark:text-zinc-200 mt-1 block`}>
                 {stepData.cycleTimeSeconds
                   ? t('operations.stageDetailModal.seconds', { count: stepData.cycleTimeSeconds })
                   : 'N/A'}
@@ -129,26 +129,26 @@ export default function StageDetailHistoryModal({
               </div>
               <div className="text-xs space-y-1">
                 <div>
-                  <span className="font-bold text-slate-700 dark:text-zinc-300">
+                  <span className={`${isFoxconn ? 'text-black' : 'text-white'} font-bold text-slate-700 dark:text-zinc-300`}>
                     {t('operations.stageDetailModal.errorCode')}{' '}
                   </span>
-                  <span className="font-mono font-black text-red-600 dark:text-red-400">
+                  <span className={`${isFoxconn ? 'text-black' : 'text-white'} font-mono font-black text-red-600 dark:text-red-400`}>
                     {stepData.errorCode || 'ERR-UNKNOWN'}
                   </span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-700 dark:text-zinc-300">
+                  <span className={`${isFoxconn ? 'text-black' : 'text-white'} font-bold text-slate-700 dark:text-zinc-300`}>
                     {t('operations.stageDetailModal.defectLocation')}{' '}
                   </span>
-                  <span className="text-slate-800 dark:text-zinc-200">
+                  <span className={`${isFoxconn ? 'text-black' : 'text-white'} text-slate-800 dark:text-zinc-200`}>
                     {stepData.defectLocation || t('operations.stageDetailModal.defaultLocation')}
                   </span>
                 </div>
                 <div>
-                  <span className="font-bold text-slate-700 dark:text-zinc-300">
+                  <span className={`${isFoxconn ? 'text-black' : 'text-white'} font-bold text-slate-700 dark:text-zinc-300`}>
                     {t('operations.stageDetailModal.errorDesc')}{' '}
                   </span>
-                  <p className="text-slate-600 dark:text-zinc-400 mt-0.5">
+                  <p className={`${isFoxconn ? 'text-black' : 'text-white'} text-slate-600 dark:text-zinc-400 mt-0.5`}>
                     {stepData.errorDescription || t('operations.stageDetailModal.defaultErrorDesc')}
                   </p>
                 </div>
@@ -189,7 +189,7 @@ export default function StageDetailHistoryModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-slate-50 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 flex justify-end">
+        <div className={`${isFoxconn ? 'bg-white' : 'bg-zinc-900'} px-5 py-3.5 bg-slate-50 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 flex justify-end`}>
           <button
             type="button"
             onClick={onClose}

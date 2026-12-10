@@ -17,6 +17,7 @@ export function mapMachineStatusFromApi(dto) {
     id: dto.id,
     code,
     name: dto.machineName || `Machine #${dto.id}`,
+    hostName: dto.hostName || '',
     model: [dto.productName, dto.lineName || dto.groupName].filter(Boolean).join(' • '),
     productName: dto.productName || '',
     productType: dto.productType || '-',

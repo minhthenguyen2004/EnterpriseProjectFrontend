@@ -4,11 +4,15 @@ import useTheme from '../../../../../../hooks/useTheme';
 import KeyPartsTab from './KeyPartsTab';
 import AoiDataTab from './AoiDataTab';
 import ScrewDataTab from './ScrewDataTab';
+import PressFitDataTab from './PressFitDataTab';
+import VibrationDataTab from './VibrationDataTab';
 
 export default function MachineDetailTabsContainer({
   keyParts = [],
   aoiData = [],
   screwData = [],
+  pressFitData = [],
+  vibrationData = [],
   onSelectAoiItem,
 }) {
   const { t } = useTranslation('autoline');
@@ -20,6 +24,8 @@ export default function MachineDetailTabsContainer({
     { id: 'keyparts', label: t('management.machineModal.tabs.keyparts'), count: keyParts.length, icon: '🧩' },
     { id: 'aoi', label: t('management.machineModal.tabs.aoi'), count: aoiData.length, icon: '📷' },
     { id: 'screw', label: t('management.machineModal.tabs.screw'), count: screwData.length, icon: '🔩' },
+    { id: 'pressfit', label: t('management.machineModal.tabs.pressfit', 'PressFit Data'), count: pressFitData.length, icon: '⚙️' },
+    { id: 'vibration', label: t('management.machineModal.tabs.vibration', 'Vibration Data'), count: vibrationData.length, icon: '📳' },
   ];
 
   return (
@@ -77,6 +83,8 @@ export default function MachineDetailTabsContainer({
           <AoiDataTab aoiData={aoiData} onSelectAoiItem={onSelectAoiItem} />
         )}
         {activeTab === 'screw' && <ScrewDataTab screwData={screwData} />}
+        {activeTab === 'pressfit' && <PressFitDataTab pressFitData={pressFitData} />}
+        {activeTab === 'vibration' && <VibrationDataTab vibrationData={vibrationData} />}
       </div>
     </div>
   );

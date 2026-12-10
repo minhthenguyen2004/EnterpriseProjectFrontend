@@ -658,10 +658,10 @@
       },
       "statusOptions": {
         "all": "全部状态",
-        "RUN": "正在运行 (RUN)",
-        "IDLE": "待料待机 (IDLE)",
-        "STOP": "正常停机 (STOP)",
-        "ERROR": "故障报警 (ERROR)"
+        "RUN": "运行中",
+        "IDLE": "待机",
+        "STOP": "停止",
+        "ERROR": "故障"
       },
       "btnReset": "恢复默认设置",
       "btnApply": "立即应用筛选"
@@ -702,9 +702,9 @@
     },
     "status": {
       "RUN": "运行中",
-      "IDLE": "待机中",
-      "STOP": "停机",
-      "ERROR": "故障报警"
+      "IDLE": "待机",
+      "STOP": "停止",
+      "ERROR": "故障"
     }
   }
 }

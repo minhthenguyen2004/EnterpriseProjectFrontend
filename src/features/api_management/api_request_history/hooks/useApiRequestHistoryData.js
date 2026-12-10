@@ -1,8 +1,6 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  MOCK_API_REQUEST_LOGS,
-} from '../constants/apiRequestHistoryConstants';
+import { queryApiRequestLogs } from '../services/apiRequestLogApi';
 
 /**
  * useApiRequestHistoryData
@@ -77,47 +75,52 @@ export default function useApiRequestHistoryData() {
     setTimeout(() => setToast(null), 2500);
   }, [defaultDateTime, t]);
 
+  const queryAbortRef = useRef(null);
+
   // Thực thi truy vấn dữ liệu (Query Data)
-  const handleExecuteQuery = useCallback(() => {
+  const handleExecuteQuery = useCallback(async () => {
+    if (queryAbortRef.current) {
+      queryAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    queryAbortRef.current = controller;
+
     setIsQuerying(true);
 
-    // Mô phỏng độ trễ mạng thực tế 350ms
-    setTimeout(() => {
-      let filtered = [...MOCK_API_REQUEST_LOGS];
+    try {
+      const res = await queryApiRequestLogs(
+        {
+          dateTime: filters.dateTime || undefined,
+          area: filters.area || 'ALL',
+          controller: filters.controller || 'ALL',
+          action: filters.action || 'ALL',
+          clientIp: filters.clientIp || 'ALL',
+          topLimit: Number(filters.topLimit) || 100,
+        },
+        { signal: controller.signal }
+      );
 
-      // Lọc theo Khu vực (Area)
-      if (filters.area && filters.area !== 'ALL') {
-        filtered = filtered.filter((item) => item.area === filters.area);
-      }
-
-      // Lọc theo Controller
-      if (filters.controller && filters.controller !== 'ALL') {
-        filtered = filtered.filter((item) => item.controller === filters.controller);
-      }
-
-      // Lọc theo Action
-      if (filters.action && filters.action !== 'ALL') {
-        filtered = filtered.filter((item) => item.action === filters.action);
-      }
-
-      // Lọc theo Client IP
-      if (filters.clientIp && filters.clientIp !== 'ALL') {
-        filtered = filtered.filter((item) => item.clientIp === filters.clientIp);
-      }
-
-      // Giới hạn số bản ghi Top Limit
-      const limitedLogs = filtered.slice(0, Number(filters.topLimit) || 100);
-
-      setLogs(limitedLogs);
-      setHasQueried(true); // Kích hoạt hiển thị bảng
+      const queriedLogs = res?.logs || [];
+      setLogs(queriedLogs);
+      setHasQueried(true);
       setIsQuerying(false);
 
       setToast({
         type: 'success',
-        message: t('toast.querySuccess', { count: limitedLogs.length }),
+        message: t('toast.querySuccess', { count: queriedLogs.length }),
       });
       setTimeout(() => setToast(null), 3000);
-    }, 350);
+    } catch (err) {
+      if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+        console.error('Failed to query API request logs:', err);
+        setIsQuerying(false);
+        setToast({
+          type: 'error',
+          message: err?.response?.data?.message || err?.message || 'Không thể truy vấn dữ liệu API Request Log.',
+        });
+        setTimeout(() => setToast(null), 3000);
+      }
+    }
   }, [filters, t]);
 
   // Thống kê nhanh dữ liệu đã query

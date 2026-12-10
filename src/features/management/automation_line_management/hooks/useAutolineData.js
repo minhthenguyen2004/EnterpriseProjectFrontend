@@ -34,24 +34,22 @@ const EMPTY_DATA = {
 const getDefaultDates = () => {
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
-  const toLocalIso = (d) =>
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  const start = new Date(now.getTime() - 8 * 3600 * 1000);
+  const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
   return {
-    startDate: toLocalIso(start),
-    endDate: toLocalIso(now),
+    startDate: `${dateStr}T07:30`,
+    endDate: `${dateStr}T19:30`,
   };
 };
 
 const createInitialFilter = () => {
   const { startDate, endDate } = getDefaultDates();
   return {
-    enableDateTime: false,
+    enableDateTime: true,
     startDate,
     endDate,
-    lineId: '',
-    productTypeId: 'all',
-    productName: '',
+    lineId: 'LINE_1',
+    productTypeId: 'SWB PCBA',
+    productName: 'SALAMANDRA',
   };
 };
 

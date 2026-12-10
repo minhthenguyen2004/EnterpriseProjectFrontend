@@ -49,8 +49,9 @@ export default function StageDetailsSidebar({
         {/* Nút Chi tiết công đoạn */}
         <button
           type="button"
+          disabled={!selectedStep || selectedStep.status === 'PENDING'}
           onClick={onOpenStageDetails}
-          className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98 ${
+          className={`w-full py-2.5 px-3.5 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-2 shadow-xs disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer active:scale-98 ${
             isFoxconn
               ? 'bg-blue-50 hover:bg-blue-100 text-[#002766] border-blue-200 hover:border-blue-300'
               : 'bg-[#76B900]/15 hover:bg-[#76B900]/25 text-[#76B900] border-[#76B900]/30 hover:border-[#76B900]'
@@ -66,6 +67,7 @@ export default function StageDetailsSidebar({
       {/* 4. ĐỀ MỤC: THAO TÁC ĐẶC BIỆT (Loạt nút xếp theo hàng dọc) */}
       <SpecialManipulation
         isFoxconn={isFoxconn}
+        disabled={true}
         onUndo={onUndo}
         onOpenChangeCarrier={onOpenChangeCarrier}
         onClearUndo={onClearUndo}

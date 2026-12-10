@@ -1,9 +1,19 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  INITIAL_PRODUCT_OPERATION,
-  MOCK_SEARCHABLE_ITEMS
-} from '../mock/autolineOperationsMockData';
+import { lookupAutolineOperation } from '../services/autolineOperationsApi';
+
+const EMPTY_PRODUCT_OPERATION = {
+  codeType: '',
+  serialNumber: '',
+  carrierCode: '',
+  productName: '',
+  productCategory: '',
+  lineName: '',
+  totalSteps: 0,
+  completedSteps: 0,
+  selectedStepNumber: null,
+  routingSteps: [],
+};
 
 export default function useAutolineOperations() {
   const { t } = useTranslation('autoline');
@@ -12,20 +22,19 @@ export default function useAutolineOperations() {
   const [scanMode, setScanMode] = useState('manual'); // 'manual' | 'camera' | 'image'
   const [searchTerm, setSearchTerm] = useState('');
 
-  // 2. Dữ liệu sản phẩm & Lộ trình
-  const [productData, setProductData] = useState(INITIAL_PRODUCT_OPERATION);
-  const [selectedStepNumber, setSelectedStepNumber] = useState(6);
+  // 2. Dữ liệu tra cứu sản phẩm & lộ trình
+  const [productData, setProductData] = useState(EMPTY_PRODUCT_OPERATION);
+  const [selectedStepNumber, setSelectedStepNumber] = useState(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState(null);
+  const [hasSearched, setHasSearched] = useState(false);
+  const searchAbortRef = useRef(null);
 
   // 3. Modals state
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isChangeCarrierModalOpen, setIsChangeCarrierModalOpen] = useState(false);
-  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
-  const [isImageModalOpen, setIsImageModalOpen] = useState(false);
 
-  // 4. Lịch sử hoàn tác (Undo stack)
-  const [undoStack, setUndoStack] = useState([]);
-
-  // 5. Toast Feedback
+  // 4. Toast Feedback
   const [toast, setToast] = useState(null);
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -36,174 +45,93 @@ export default function useAutolineOperations() {
 
   // Bước đang được chọn
   const selectedStep = useMemo(() => {
-    return (
-      productData.routingSteps.find((s) => s.stepNumber === selectedStepNumber) ||
-      productData.routingSteps[0]
-    );
+    const steps = productData.routingSteps || [];
+    if (steps.length === 0) return null;
+    return steps.find((s) => s.stepNumber === selectedStepNumber) || steps[0];
   }, [productData, selectedStepNumber]);
 
-  // Handler tìm kiếm SN, Carrier, Keypart
+  // Handler tìm kiếm lịch sử tra cứu theo SN, Carrier hoặc Keypart
   const handleSearch = useCallback(
-    (termToSearch) => {
-      const query = (termToSearch !== undefined ? termToSearch : searchTerm).trim().toUpperCase();
+    async (termToSearch) => {
+      const raw = termToSearch !== undefined ? termToSearch : searchTerm;
+      const query = String(raw || '').trim();
       if (!query) {
         showToast(t('operations.toast.searchEmpty'), 'warning');
         return;
       }
 
-      // Tra cứu trong danh sách mẫu
-      const match = MOCK_SEARCHABLE_ITEMS.find(
-        (item) =>
-          item.serialNumber.toUpperCase().includes(query) ||
-          item.carrierCode.toUpperCase().includes(query) ||
-          item.keypart.toUpperCase().includes(query)
-      );
+      searchAbortRef.current?.abort();
+      const controller = new AbortController();
+      searchAbortRef.current = controller;
 
-      if (match) {
-        setProductData((prev) => ({
-          ...prev,
-          serialNumber: match.serialNumber,
-          carrierCode: match.carrierCode,
-          productName: match.productName,
-          productCategory: match.productCategory,
-          lineName: match.lineName
-        }));
-        showToast(t('operations.toast.searchFound', { sn: match.serialNumber }), 'success');
-      } else {
-        // Giả lập tìm thấy theo mã nhập
-        setProductData((prev) => ({
-          ...prev,
-          serialNumber: query.startsWith('SN-') ? query : `SN-${query}`,
-          carrierCode: query.startsWith('CRR-') ? query : prev.carrierCode
-        }));
-        showToast(t('operations.toast.searchSimulated', { query }), 'info');
+      setIsSearching(true);
+      setSearchError(null);
+      setHasSearched(true);
+
+      try {
+        const result = await lookupAutolineOperation(query, { signal: controller.signal });
+        if (result) {
+          setProductData(result);
+          setSelectedStepNumber(result.selectedStepNumber ?? result.routingSteps?.[0]?.stepNumber ?? null);
+          showToast(t('operations.toast.searchFound', { sn: result.serialNumber }), 'success');
+        }
+      } catch (err) {
+        if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+          const msg = err?.response?.data?.message || err?.message || 'Không tìm thấy lịch sử tra cứu.';
+          setSearchError(msg);
+          setProductData(EMPTY_PRODUCT_OPERATION);
+          setSelectedStepNumber(null);
+          showToast(msg, 'warning');
+        }
+      } finally {
+        if (searchAbortRef.current === controller) {
+          setIsSearching(false);
+        }
       }
     },
     [searchTerm, showToast, t]
   );
 
-  // Handler chọn bước trong bảng lộ trình
-  const handleSelectStep = useCallback((stepNumber) => {
-    setSelectedStepNumber(stepNumber);
-  }, []);
-
-  // 6. Thao Tác Đặc Biệt: Undo
-  const handleUndo = useCallback(() => {
-    const currentCompleted = productData.completedSteps;
-    if (currentCompleted <= 0) {
-      showToast(t('operations.toast.undoNoSteps'), 'warning');
-      return;
-    }
-
-    // Lưu snapshot trước khi Undo
-    setUndoStack((prev) => [
-      {
-        previousCompleted: currentCompleted,
-        timestamp: new Date().toLocaleTimeString(),
-        stepNumber: currentCompleted
-      },
-      ...prev
-    ]);
-
-    // Lùi 1 bước
-    setProductData((prev) => {
-      const nextSteps = prev.routingSteps.map((step) => {
-        if (step.stepNumber === currentCompleted) {
-          return {
-            ...step,
-            status: 'PENDING',
-            passTimestamp: null
-          };
-        }
-        return step;
-      });
-
-      return {
-        ...prev,
-        completedSteps: currentCompleted - 1,
-        routingSteps: nextSteps
-      };
-    });
-
-    setSelectedStepNumber(Math.max(1, currentCompleted - 1));
-    showToast(
-      t('operations.toast.undoSuccess', {
-        step: String(currentCompleted).padStart(2, '0')
-      }),
-      'success'
-    );
-  }, [productData.completedSteps, showToast, t]);
-
-  // 7. Thao Tác Đặc Biệt: Đổi Carrier (Jig)
-  const handleChangeCarrier = useCallback(
-    (newCarrierCode) => {
-      if (!newCarrierCode || !newCarrierCode.trim()) {
-        showToast(t('operations.toast.changeCarrierInvalid'), 'error');
-        return;
-      }
-      const cleanCode = newCarrierCode.trim().toUpperCase();
-      setProductData((prev) => ({
-        ...prev,
-        carrierCode: cleanCode
-      }));
-      setIsChangeCarrierModalOpen(false);
-      showToast(t('operations.toast.changeCarrierSuccess', { jig: cleanCode }), 'success');
+  // Handler chọn bước trong bảng lộ trình (chỉ cho chọn các bước đã chạy, không cho chọn bước PENDING)
+  const handleSelectStep = useCallback(
+    (stepNumber) => {
+      const target = (productData.routingSteps || []).find((s) => s.stepNumber === stepNumber);
+      if (!target || target.status === 'PENDING') return;
+      setSelectedStepNumber(stepNumber);
     },
-    [showToast, t]
+    [productData.routingSteps]
   );
 
-  // 8. Thao Tác Đặc Biệt: Xóa UNDO (Hủy vết hoàn tác / Redo)
-  const handleClearUndo = useCallback(() => {
-    if (undoStack.length === 0) {
-      showToast(t('operations.toast.clearUndoEmpty'), 'info');
-      return;
-    }
-    const count = undoStack.length;
-    setUndoStack([]);
-    showToast(t('operations.toast.clearUndoSuccess', { count }), 'success');
-  }, [undoStack, showToast, t]);
-
-  // 9. Thao Tác Đặc Biệt: Reset Carrier (Jig)
-  const handleResetCarrier = useCallback(() => {
-    setProductData((prev) => ({
-      ...prev,
-      carrierCode: 'CRR-DEFAULT (Jig Pallet A - Sẵn sàng)'
-    }));
-    showToast(t('operations.toast.resetCarrierSuccess'), 'success');
-  }, [showToast, t]);
+  // Các thao tác đặc biệt chưa triển khai ở giai đoạn này
+  const notifyNotImplemented = useCallback(() => {
+    showToast('Các thao tác điều khiển chưa được triển khai trong giai đoạn này.', 'info');
+  }, [showToast]);
 
   return {
-    // Top Bar
     scanMode,
     setScanMode,
     searchTerm,
     setSearchTerm,
     handleSearch,
+    isSearching,
+    searchError,
+    hasSearched,
 
-    // Product & Routing Data
     productData,
     selectedStepNumber,
     selectedStep,
     handleSelectStep,
 
-    // Modals
     isDetailModalOpen,
     setIsDetailModalOpen,
     isChangeCarrierModalOpen,
     setIsChangeCarrierModalOpen,
-    isCameraModalOpen,
-    setIsCameraModalOpen,
-    isImageModalOpen,
-    setIsImageModalOpen,
 
-    // Special Operations
-    undoStack,
-    handleUndo,
-    handleChangeCarrier,
-    handleClearUndo,
-    handleResetCarrier,
+    handleUndo: notifyNotImplemented,
+    handleChangeCarrier: notifyNotImplemented,
+    handleClearUndo: notifyNotImplemented,
+    handleResetCarrier: notifyNotImplemented,
 
-    // Toast
-    toast
+    toast,
   };
 }

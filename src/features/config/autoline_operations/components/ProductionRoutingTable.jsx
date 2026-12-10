@@ -6,6 +6,9 @@ export default function ProductionRoutingTable({
   completedSteps = 6,
   totalSteps = 10,
   selectedStepNumber = 6,
+  lineName = '',
+  productName = '',
+  productType = '',
   onSelectStep
 }) {
   const { t } = useTranslation('autoline');
@@ -71,6 +74,34 @@ export default function ProductionRoutingTable({
         </div>
       </div>
 
+      {/* Thông tin Line, Product Name, Product Type xếp theo hàng ngang trên đỉnh bảng */}
+      <div
+        className={`mb-4 px-3.5 py-2.5 rounded-xl border flex flex-wrap items-center gap-x-6 gap-y-2 text-xs ${
+          isFoxconn
+            ? 'bg-slate-50 border-slate-200 text-slate-700'
+            : 'bg-zinc-950/70 border-zinc-800 text-zinc-200'
+        }`}
+      >
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            Line:
+          </span>
+          <span className="font-black">{lineName || '—'}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            Product Name:
+          </span>
+          <span className="font-black">{productName || '—'}</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            Product Type:
+          </span>
+          <span className="font-black">{productType || '—'}</span>
+        </div>
+      </div>
+
       {/* 2. Bảng Lộ trình: Step | Công đoạn (groupname/station & ngày giờ) | Trạng thái */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
@@ -89,19 +120,23 @@ export default function ProductionRoutingTable({
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/60">
             {routingSteps.map((step) => {
-              const isSelected = selectedStepNumber === step.stepNumber;
+              const isPending = step.status === 'PENDING';
+              const isSelected = !isPending && selectedStepNumber === step.stepNumber;
               return (
                 <tr
                   key={step.stepNumber}
-                  onClick={() => onSelectStep(step.stepNumber)}
-                  className={`transition-all cursor-pointer ${
-                    isSelected
+                  aria-disabled={isPending}
+                  onClick={() => !isPending && onSelectStep(step.stepNumber)}
+                  className={`transition-all ${
+                    isPending
+                      ? 'opacity-45 cursor-not-allowed select-none'
+                      : isSelected
                       ? isFoxconn
-                        ? 'bg-blue-50/90 font-semibold border-l-4 border-l-[#002766]'
-                        : 'bg-[#76B900]/10 font-semibold border-l-4 border-l-[#76B900]'
+                        ? 'bg-blue-50/90 font-semibold border-l-4 border-l-[#002766] cursor-pointer'
+                        : 'bg-[#76B900]/10 font-semibold border-l-4 border-l-[#76B900] cursor-pointer'
                       : isFoxconn
-                      ? 'hover:bg-slate-50/80'
-                      : 'hover:bg-zinc-800/40'
+                      ? 'hover:bg-slate-50/80 cursor-pointer'
+                      : 'hover:bg-zinc-800/40 cursor-pointer'
                   }`}
                 >
                   {/* Cột 1: Step */}
@@ -125,7 +160,7 @@ export default function ProductionRoutingTable({
                   <td className="py-3.5 px-4">
                     <div className="flex items-center gap-2">
                       <span className={`font-black text-xs ${isFoxconn ? 'text-slate-900' : 'text-white'}`}>
-                        {step.stationName}
+                        {step.groupName || step.stationName}
                       </span>
                       {isSelected && (
                         <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-100 text-[#002766] dark:bg-[#76B900]/20 dark:text-[#76B900]">
@@ -144,12 +179,6 @@ export default function ProductionRoutingTable({
                           {step.passTimestamp ? step.passTimestamp : t('operations.routing.noTimestamp')}
                         </span>
                       </div>
-
-                      {step.stationDescription && (
-                        <span className="hidden md:inline truncate max-w-xs text-[10px] text-slate-400 dark:text-zinc-500">
-                          • {step.stationDescription}
-                        </span>
-                      )}
                     </div>
                   </td>
 

@@ -658,10 +658,10 @@
       },
       "statusOptions": {
         "all": "Tất cả trạng thái",
-        "RUN": "Đang chạy (RUN)",
-        "IDLE": "Chờ hàng (IDLE)",
-        "STOP": "Dừng máy (STOP)",
-        "ERROR": "Cảnh báo lỗi (ERROR)"
+        "RUN": "ĐANG CHẠY",
+        "IDLE": "CHỜ",
+        "STOP": "DỪNG",
+        "ERROR": "LỖI"
       },
       "btnReset": "Đặt Lại Mặc Định",
       "btnApply": "Áp Dụng Lọc"
@@ -701,10 +701,10 @@
       "locationTooltip": "Vị trí: {{location}}"
     },
     "status": {
-      "RUN": "RUNNING",
-      "IDLE": "IDLE / CHỜ",
-      "STOP": "STOPPED",
-      "ERROR": "ERROR"
+      "RUN": "ĐANG CHẠY",
+      "IDLE": "CHỜ",
+      "STOP": "DỪNG",
+      "ERROR": "LỖI"
     }
   }
 }

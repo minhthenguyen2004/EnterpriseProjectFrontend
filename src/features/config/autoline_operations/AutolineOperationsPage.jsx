@@ -20,6 +20,9 @@ export default function AutolineOperationsPage() {
     searchTerm,
     setSearchTerm,
     handleSearch,
+    isSearching,
+    searchError,
+    hasSearched,
 
     // Product & Routing Data
     productData,
@@ -69,9 +72,45 @@ export default function AutolineOperationsPage() {
         searchTerm={searchTerm}
         onChangeSearchTerm={setSearchTerm}
         onSearch={handleSearch}
-        onOpenCamera={() => handleSearch('SN-GB200-20261110-0089')}
-        onOpenImageUpload={() => handleSearch('CRR-A089')}
+        onOpenCamera={() => handleSearch()}
+        onOpenImageUpload={() => handleSearch()}
       />
+
+      {isSearching && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-xs font-semibold ${
+            isFoxconn
+              ? 'bg-blue-50 border-blue-200 text-blue-800'
+              : 'bg-zinc-900 border-zinc-700 text-zinc-200'
+          }`}
+        >
+          Đang tra cứu lịch sử sản xuất...
+        </div>
+      )}
+
+      {searchError && !isSearching && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-xs font-semibold ${
+            isFoxconn
+              ? 'bg-amber-50 border-amber-200 text-amber-800'
+              : 'bg-amber-950/30 border-amber-500/40 text-amber-300'
+          }`}
+        >
+          {searchError}
+        </div>
+      )}
+
+      {!hasSearched && !isSearching && (
+        <div
+          className={`px-4 py-3 rounded-2xl border text-xs font-medium ${
+            isFoxconn
+              ? 'bg-white border-slate-200 text-slate-600'
+              : 'bg-zinc-900/60 border-zinc-800 text-zinc-400'
+          }`}
+        >
+          Nhập Serial Number, Carrier Code hoặc Keypart ở thanh phía trên để tra cứu lịch sử lộ trình sản xuất.
+        </div>
+      )}
 
       {/* 3. Không gian làm việc phân chia theo tỉ lệ 2:1 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -82,6 +121,9 @@ export default function AutolineOperationsPage() {
             completedSteps={productData.completedSteps}
             totalSteps={productData.totalSteps}
             selectedStepNumber={selectedStepNumber}
+            lineName={productData.lineName}
+            productName={productData.productName}
+            productType={productData.productCategory}
             onSelectStep={handleSelectStep}
           />
         </div>

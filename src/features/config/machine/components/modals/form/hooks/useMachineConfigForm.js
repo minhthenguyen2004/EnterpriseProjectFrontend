@@ -46,8 +46,6 @@ export const DEFAULT_MACHINE_FORM_STATE = {
   auditLogs: [],
 };
 
-const IP_REGEX = /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-
 const buildInitialFormState = (initialData, isEdit) => {
   if (!initialData || !isEdit) return DEFAULT_MACHINE_FORM_STATE;
 
@@ -164,8 +162,6 @@ export default function useMachineConfigForm({ isOpen, isEdit, initialData, onSu
     }
     if (!formData.stationIp || !formData.stationIp.trim()) {
       errs.stationIp = t('modals.form.validation.stationIpRequired');
-    } else if (!IP_REGEX.test(formData.stationIp.trim())) {
-      errs.stationIp = t('modals.form.validation.stationIpInvalid');
     }
     if (!formData.hostName || !formData.hostName.trim()) {
       errs.hostName = t('modals.form.validation.hostNameRequired');

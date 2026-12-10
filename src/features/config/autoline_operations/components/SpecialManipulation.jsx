@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function SpecialManipulation({
   isFoxconn,
+  disabled = true,
   onUndo,
   onOpenChangeCarrier,
   onClearUndo,
@@ -15,13 +16,20 @@ export default function SpecialManipulation({
         isFoxconn
           ? 'bg-white border-slate-200/90 shadow-xs'
           : 'bg-zinc-900/60 border-zinc-800/80 shadow-xl'
-      }`}
+      } ${disabled ? 'opacity-60' : ''}`}
     >
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-base">🛠️</span>
-        <h4 className={`text-xs font-black uppercase tracking-wider ${isFoxconn ? 'text-black' : 'text-white'}`}>
-          {t('operations.specialManipulation.title')}
-        </h4>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-base">🛠️</span>
+          <h4 className={`text-xs font-black uppercase tracking-wider ${isFoxconn ? 'text-black' : 'text-white'}`}>
+            {t('operations.specialManipulation.title')}
+          </h4>
+        </div>
+        {disabled && (
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400">
+            Chưa kích hoạt
+          </span>
+        )}
       </div>
 
       {/* Loạt nút xếp theo hàng dọc: Undo, Đổi Carrier (Jig), Xóa UNDO, Reset Carrier (Jig) */}

@@ -41,7 +41,7 @@ export default function CurrentMOGroup({ isFoxconn, selectedStep }) {
             </span>
             <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800">
               <span className="font-black text-xs text-slate-900 dark:text-white block">
-                {selectedStep.stationName}
+                {selectedStep.groupName || selectedStep.stationName}
               </span>
               <span className="text-[11px] text-slate-500 dark:text-zinc-400 block mt-0.5">
                 {selectedStep.groupName}

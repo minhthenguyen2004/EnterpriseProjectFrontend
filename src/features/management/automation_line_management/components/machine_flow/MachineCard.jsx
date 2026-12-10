@@ -44,10 +44,10 @@ export default function MachineCard({ machine, index, onSelect }) {
               #{index + 1}
             </span>
             <span
-              className={`text-[10px] font-bold tracking-tight truncate ${isFoxconn ? 'text-slate-600' : 'text-zinc-200'}`}
-              title={machine.machineName || machine.name || machine.stationNo}
+              className={`text-[10px] font-mono font-bold tracking-tight truncate ${isFoxconn ? 'text-slate-600' : 'text-zinc-200'}`}
+              title={machine.name}
             >
-              {machine.machineName || machine.name || machine.stationNo}
+              {machine.name || '—'}
             </span>
           </div>
 
@@ -60,9 +60,9 @@ export default function MachineCard({ machine, index, onSelect }) {
             className={`text-sm font-black tracking-tight leading-snug wrap-break-word whitespace-normal line-clamp-2 ${
               isFoxconn ? 'text-slate-900' : 'text-white'
             }`}
-            title={machine.name}
+            title={machine.hostName}
           >
-            {machine.name}
+            {machine.hostName}
           </h4>
           {/* <p
             className={`text-[10px] font-mono font-medium leading-tight wrap-break-word whitespace-normal opacity-75 ${

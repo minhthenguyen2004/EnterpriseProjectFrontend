@@ -138,62 +138,96 @@ export default function SerialNumberTable({
                 </td>
               </tr>
             ) : (
-              filteredList.map((item, idx) => {
+              filteredList.flatMap((item, idx) => {
+                const seqList =
+                  Array.isArray(item.sequences) && item.sequences.length > 0
+                    ? item.sequences
+                    : [
+                        {
+                          id: item.id,
+                          sequence: item.sequence,
+                          dateTime: item.dateTime,
+                          result: item.result,
+                          errorCode: item.errorCode,
+                        },
+                      ];
                 const isSelected =
                   selectedSerial &&
                   (selectedSerial.id != null
-                    ? selectedSerial.id === item.id
+                    ? selectedSerial.id === item.id || seqList.some((s) => s.id === selectedSerial.id)
                     : selectedSerial.serialNumber === item.serialNumber);
-                const isFail = item.result === 'FAIL' || item.result === 'NG' || item.result === 'ERROR';
 
-                return (
-                  <tr
-                    key={item.id}
-                    onClick={() => onSelectSerial && onSelectSerial(item)}
-                    className={`transition-colors cursor-pointer select-none ${
-                      isSelected
-                        ? isFoxconn
-                          ? 'bg-blue-100/70 font-semibold'
-                          : 'bg-[#76B900]/20 text-[#76B900] font-semibold'
-                        : isFoxconn
-                          ? 'hover:bg-white text-slate-700'
-                          : 'hover:bg-zinc-800/50 text-zinc-200'
-                    }`}
-                  >
-                    <td className="py-1.5 px-3 text-center text-slate-400 dark:text-zinc-500 text-[10px]">
-                      {idx + 1}
-                    </td>
-                    <td className="py-1.5 px-2.5 font-bold whitespace-nowrap text-xs">
-                      {item.serialNumber}
-                    </td>
-                    <td className="py-1.5 px-1.5 text-center whitespace-nowrap text-[10px] text-slate-300 dark:text-zinc-400">
-                      {item.sequence}
-                    </td>
-                    <td className="py-1.5 px-2 whitespace-nowrap text-[10px] text-slate-300 dark:text-zinc-400">
-                      {item.dateTime}
-                    </td>
-                    <td className="py-1.5 px-1.5 text-center whitespace-nowrap">
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
-                          isFail
-                            ? 'bg-rose-500/20 text-rose-500 border border-rose-500/30'
-                            : 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30'
-                        }`}
-                      >
-                        {item.result}
-                      </span>
-                    </td>
-                    <td className="py-1.5 px-2 text-center whitespace-nowrap">
-                      {isFail ? (
-                        <span className="text-rose-500 font-bold text-[10px]">
-                          {item.errorCode}
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 dark:text-zinc-600">-</span>
+                return seqList.map((seq, sIdx) => {
+                  const isFail = seq.result === 'FAIL' || seq.result === 'NG' || seq.result === 'ERROR';
+                  return (
+                    <tr
+                      key={`${item.id}-${seq.id || sIdx}`}
+                      onClick={() =>
+                        onSelectSerial &&
+                        onSelectSerial({
+                          ...item,
+                          id: seq.id ?? item.id,
+                          sequence: seq.sequence,
+                          dateTime: seq.dateTime,
+                          result: seq.result,
+                          errorCode: seq.errorCode,
+                        })
+                      }
+                      className={`transition-colors cursor-pointer select-none ${
+                        isSelected
+                          ? isFoxconn
+                            ? 'bg-blue-100/70 font-semibold'
+                            : 'bg-[#76B900]/20 text-[#76B900] font-semibold'
+                          : isFoxconn
+                            ? 'hover:bg-white text-slate-700'
+                            : 'hover:bg-zinc-800/50 text-zinc-200'
+                      }`}
+                    >
+                      {sIdx === 0 && (
+                        <>
+                          <td
+                            rowSpan={seqList.length}
+                            className="py-1.5 px-3 text-center align-middle text-slate-400 dark:text-zinc-500 text-[10px]"
+                          >
+                            {idx + 1}
+                          </td>
+                          <td
+                            rowSpan={seqList.length}
+                            className="py-1.5 px-2.5 font-bold align-middle whitespace-nowrap text-xs"
+                          >
+                            {item.serialNumber}
+                          </td>
+                        </>
                       )}
-                    </td>
-                  </tr>
-                );
+                      <td className="py-1.5 px-1.5 text-center whitespace-nowrap text-[10px] text-slate-300 dark:text-zinc-400">
+                        {seq.sequence}
+                      </td>
+                      <td className="py-1.5 px-2 whitespace-nowrap text-[10px] text-slate-300 dark:text-zinc-400">
+                        {seq.dateTime}
+                      </td>
+                      <td className="py-1.5 px-1.5 text-center whitespace-nowrap">
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[9px] font-black ${
+                            isFail
+                              ? 'bg-rose-500/20 text-rose-500 border border-rose-500/30'
+                              : 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30'
+                          }`}
+                        >
+                          {seq.result}
+                        </span>
+                      </td>
+                      <td className="py-1.5 px-2 text-center whitespace-nowrap">
+                        {isFail ? (
+                          <span className="text-rose-500 font-bold text-[10px]">
+                            {seq.errorCode}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 dark:text-zinc-600">-</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                });
               })
             )}
           </tbody>

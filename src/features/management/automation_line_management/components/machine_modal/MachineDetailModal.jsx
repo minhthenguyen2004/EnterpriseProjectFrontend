@@ -43,8 +43,8 @@ export default function MachineDetailModal({ machine, filter = {}, onClose }) {
       {
         lineName: machine.lineName || filter.lineId || undefined,
         step: machine.step ?? undefined,
-        productType: filter.productType || undefined,
-        productName: filter.productName || undefined,
+        productType: filter.productTypeId || undefined,
+        productName: filter.productName?.trim() || undefined,
         startDate: filter.enableDateTime ? filter.startDate : undefined,
         endDate: filter.enableDateTime ? filter.endDate : undefined,
       },
@@ -67,7 +67,7 @@ export default function MachineDetailModal({ machine, filter = {}, onClose }) {
   }, [
     machine,
     filter.lineId,
-    filter.productType,
+    filter.productTypeId,
     filter.productName,
     filter.enableDateTime,
     filter.startDate,
@@ -116,6 +116,8 @@ export default function MachineDetailModal({ machine, filter = {}, onClose }) {
                   keyParts: telemetry.keyParts || [],
                   aoiData: telemetry.aoiData || [],
                   screwData: telemetry.screwData || [],
+                  pressFitData: telemetry.pressFitData || [],
+                  vibrationData: telemetry.vibrationData || [],
                 }
               : prev
           );
@@ -263,7 +265,16 @@ export default function MachineDetailModal({ machine, filter = {}, onClose }) {
         ) : modalData ? (
           <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-7">
             <div className="lg:col-span-4 flex flex-col gap-4 min-w-0">
-              <MachineInfoCard info={modalData.info} />
+              <MachineInfoCard
+                info={
+                  selectedSerial
+                    ? {
+                        ...modalData.info,
+                        serialNumber: selectedSerial.serialNumber || modalData.info?.serialNumber,
+                      }
+                    : modalData.info
+                }
+              />
               <MachineRuntimeCard runtime={modalData.runtime} />
               <SerialNumberTable
                 serialNumbers={modalData.serialNumbers || []}
@@ -313,6 +324,8 @@ export default function MachineDetailModal({ machine, filter = {}, onClose }) {
                   keyParts={modalData.keyParts || []}
                   aoiData={modalData.aoiData || []}
                   screwData={modalData.screwData || []}
+                  pressFitData={modalData.pressFitData || []}
+                  vibrationData={modalData.vibrationData || []}
                 />
               </div>
             </div>

@@ -62,23 +62,24 @@ export default function MachineStatusRectCard({ machine, onSelect, compact = fal
         <div>
           <div className="flex items-center justify-between gap-1.5 mb-2">
             <span
-              className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
+              className={`text-[9px] font-bold px-1.5 py-0.5 rounded truncate max-w-[65%] ${
                 isFoxconn ? 'bg-slate-100 text-[#002766]' : 'bg-zinc-800 text-[#76B900]'
               }`}
+              title={machine.name}
             >
-              #{machine.code || machine.id}
+              {machine.name}
             </span>
             <MachineStatusLedBadge status={machine.status} />
           </div>
 
-          {/* Tên máy */}
+          {/* Host Name */}
           <h4
             className={`text-xs font-black tracking-tight line-clamp-2 mb-1 group-hover:text-blue-600 dark:group-hover:text-[#76B900] transition-colors ${
               isFoxconn ? 'text-slate-900' : 'text-white'
             }`}
-            title={machine.name}
+            title={machine.hostName || machine.name}
           >
-            {machine.name}
+            {machine.hostName || machine.name}
           </h4>
         </div>
 
@@ -114,11 +115,12 @@ export default function MachineStatusRectCard({ machine, onSelect, compact = fal
       <div>
         <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-100 dark:border-zinc-800/80">
           <span
-            className={`text-[10px] font-bold px-2 py-0.5 rounded shrink-0 ${
+            className={`text-[10px] font-bold px-2 py-0.5 rounded truncate max-w-[65%] ${
               isFoxconn ? 'bg-slate-100 text-[#002766]' : 'bg-zinc-800 text-[#76B900]'
             }`}
+            title={machine.name}
           >
-            #{machine.code || machine.id}
+            {machine.name}
           </span>
 
           {/* Trạng thái máy ở góc trên bên phải */}
@@ -127,15 +129,15 @@ export default function MachineStatusRectCard({ machine, onSelect, compact = fal
           </div>
         </div>
 
-        {/* 2. Tên máy & Model: Tự động xuống dòng khi text dài */}
+        {/* 2. Host Name & Model: Tự động xuống dòng khi text dài */}
         <div className="mb-2.5">
           <h4
             className={`text-sm font-black tracking-tight wrap-break-word leading-snug mb-0.5 ${
               isFoxconn ? 'text-slate-900' : 'text-white'
             }`}
-            title={machine.name}
+            title={machine.hostName || machine.name}
           >
-            {machine.name}
+            {machine.hostName || machine.name}
           </h4>
           <p
             className={`text-[10px] font-medium wrap-break-word leading-tight opacity-70 ${
