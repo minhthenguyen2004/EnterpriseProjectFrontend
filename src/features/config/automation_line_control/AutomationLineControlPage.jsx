@@ -27,6 +27,8 @@ export default function AutomationLineControlPage() {
     activeTab,
     setActiveTab,
     filters,
+    sfcOptions,
+    searchSfcContext,
     handleFilterChange,
     handleResetFilters,
     keyparts,
@@ -76,6 +78,8 @@ export default function AutomationLineControlPage() {
         <SfcSwitchAdapterSenderContainer
           mode="switch"
           filters={filters}
+          sfcOptions={sfcOptions}
+          onSearchContext={searchSfcContext}
           onFilterChange={handleFilterChange}
           onResetFilters={handleResetFilters}
           keyparts={keyparts}
@@ -103,6 +107,8 @@ export default function AutomationLineControlPage() {
         <SfcSwitchAdapterSenderContainer
           mode="adapter"
           filters={filters}
+          sfcOptions={sfcOptions}
+          onSearchContext={searchSfcContext}
           onFilterChange={handleFilterChange}
           onResetFilters={handleResetFilters}
           keyparts={keyparts}

@@ -153,16 +153,16 @@ export default function SingleCarrierScannerTab({
             : 'bg-zinc-900/60 border-zinc-800/80 shadow-xl'
         }`}
       >
-        <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-200/70 dark:border-zinc-800/80">
+        <div className={`flex items-center justify-between pb-3 mb-4 border-b border-slate-200/70 dark:border-zinc-800/80`}>
           <div className="flex items-center gap-2">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
+            <div className={`w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping ${isFoxconn ? 'bg-emerald-500' : 'bg-emerald-500'}`} />
             <h4 className={`text-xs font-black uppercase tracking-wider ${isFoxconn ? 'text-slate-800 dark:text-zinc-100' : 'text-gray-200'}`}>
               {t('unlock.single.livePreviewTitle')}
             </h4>
           </div>
 
           {scannedCarrier && (
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-500/15 text-red-500 border border-red-500/30">
+            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${isFoxconn ? 'bg-red-500/15 text-red-500 border border-red-500/30' : 'bg-red-500/15 text-red-500 border border-red-500/30'}`}>
               ● {scannedCarrier.status || 'LOCKED'}
             </span>
           )}
@@ -171,26 +171,26 @@ export default function SingleCarrierScannerTab({
         {scannedCarrier ? (
           <div className="space-y-4">
             {/* Main Header of Scanned Carrier */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-slate-50/80 dark:bg-zinc-950/60 border border-slate-200 dark:border-zinc-800">
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl ${ isFoxconn ? "bg-white" : "bg-zinc-900/60"}  ${isFoxconn ? 'border border-slate-200 dark:border-zinc-800' : 'border border-zinc-800/80'}`}>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-base font-black text-slate-900 dark:text-white">
+                  <span className={`font-mono text-base font-black ${ isFoxconn ? "text-slate-900 dark:text-white" : "text-gray-200"}`}>
                     {scannedCarrier.carrierCode}
                   </span>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300">
+                  <span className={`text-xs font-semibold px-2 py-0.5 rounded-md ${ isFoxconn ? "bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300" : "bg-blue-500/15 text-blue-500 border border-blue-500/30"}`}>
                     {scannedCarrier.carrierType || 'Tray'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 dark:text-zinc-400 mt-1">
-                  {t('unlock.single.rfidLabel')} <span className="font-mono font-medium">{scannedCarrier.rfidTag || 'N/A'}</span>
+                  {t('unlock.single.rfidLabel')} <span className={`font-mono font-medium ${ isFoxconn ? "text-slate-900 dark:text-white" : "text-gray-200"}`}>{scannedCarrier.rfidTag || 'N/A'}</span>
                 </p>
               </div>
 
               <div className="text-left sm:text-right">
-                <span className="text-[11px] text-slate-400 dark:text-zinc-500 block uppercase font-bold">
+                <span className={`text-[11px] text-slate-400 dark:text-zinc-500 ${isFoxconn ? "" : "block"} uppercase font-bold`}>
                   {t('unlock.single.positionLabel')}
                 </span>
-                <span className="text-xs font-bold text-slate-800 dark:text-zinc-200">
+                <span className={`text-xs font-bold ${ isFoxconn ? "text-slate-800 dark:text-zinc-200" : "text-gray-200"}`}>
                   {scannedCarrier.lineName} • {scannedCarrier.stationName || 'SMT'}
                 </span>
                 <span className="text-[11px] text-slate-500 dark:text-zinc-400 block">
@@ -202,10 +202,10 @@ export default function SingleCarrierScannerTab({
             {/* Cycles and Deviation Metrics */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Cycles bar */}
-              <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/40">
-                <div className="flex items-center justify-between text-xs mb-1.5 font-bold">
-                  <span className="text-slate-600 dark:text-zinc-400">{t('unlock.single.cyclesLabel')}</span>
-                  <span className="font-mono text-red-500">
+              <div className={`p-3.5 rounded-xl border ${ isFoxconn ? "border-slate-200/80 dark:border-zinc-800 bg-white" : "border-zinc-800/80 dark:bg-zinc-900/40 bg-zinc-900/60"} `}>
+                <div className={`flex items-center justify-between text-xs mb-1.5 font-bold ${ isFoxconn ? "text-slate-600 dark:text-zinc-400 bg-white" : "text-gray-200"}`}>
+                  <span className={`${ isFoxconn ? "text-black" : "text-white"}`}>{t('unlock.single.cyclesLabel')}</span>
+                  <span className={`font-mono ${ isFoxconn ? "text-red-500" : "text-red-500"}`}>
                     {scannedCarrier.currentCycles} / {scannedCarrier.maxCycles} (
                     {scannedCarrier.usagePercentage}%)
                   </span>
@@ -225,9 +225,9 @@ export default function SingleCarrierScannerTab({
               </div>
 
               {/* Coplanarity */}
-              <div className="p-3.5 rounded-xl border border-slate-200/80 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/40">
+              <div className={`p-3.5 rounded-xl border ${ isFoxconn ? "border-slate-200/80 dark:border-zinc-800 bg-white" : "border-zinc-800/80 dark:bg-zinc-900/40 bg-zinc-900/60"} `}>
                 <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="text-slate-600 dark:text-zinc-400">{t('unlock.single.coplanarityLabel')}</span>
+                  <span className={`${ isFoxconn ? "text-black" : "text-white"}`}>{t('unlock.single.coplanarityLabel')}</span>
                   <span
                     className={`font-mono ${
                       (scannedCarrier.coplanarityDeviation || 0) > 0.08

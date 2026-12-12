@@ -1,8 +1,21 @@
-function ActionButton({isExecutingAction, onExecuteGetAccessToken, isFoxconn, accessToken, onExecuteInsertSN, isAdapter, onExecuteCheckSN, onExecuteCheckKeyparts}) {
+function ActionButton({
+  section = 'all',
+  isExecutingAction,
+  onExecuteGetAccessToken,
+  isFoxconn,
+  accessToken,
+  onExecuteInsertSN,
+  isAdapter,
+  onExecuteCheckSN,
+  onExecuteCheckKeyparts,
+}) {
+    const showAuthVerify = section === 'all' || section === 'auth_verify';
+    const showInsertSn = section === 'all' || section === 'insert_sn';
+
     return(
       <div className="flex flex-col gap-2.5">
         {/* NÚT MỚI ĐẶC THÙ CHO ADAPTER: ADAPTER_GetAccessTokenSFC */}
-        {isAdapter && (
+        {showAuthVerify && isAdapter && (
           <button
             type="button"
             disabled={Boolean(isExecutingAction)}
@@ -35,6 +48,7 @@ function ActionButton({isExecutingAction, onExecuteGetAccessToken, isFoxconn, ac
         )}
 
         {/* Nút 1: Insert Serial Number */}
+        {showInsertSn && (
         <button
           type="button"
           disabled={Boolean(isExecutingAction)}
@@ -62,8 +76,11 @@ function ActionButton({isExecutingAction, onExecuteGetAccessToken, isFoxconn, ac
           </div>
           <span className="text-[10px] opacity-75 font-mono">POST</span>
         </button>
+        )}
 
-        {/* Nút 2: Check Serial Number */}
+        {/* Nút 2 & 3: Check Serial Number & Check Keyparts */}
+        {showAuthVerify && (
+        <>
         <button
           type="button"
           disabled={Boolean(isExecutingAction)}
@@ -120,6 +137,8 @@ function ActionButton({isExecutingAction, onExecuteGetAccessToken, isFoxconn, ac
           </div>
           <span className="text-[10px] opacity-75 font-mono">BOM</span>
         </button>
+        </>
+        )}
       </div>
     )
 }

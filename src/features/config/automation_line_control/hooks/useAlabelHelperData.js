@@ -1,12 +1,26 @@
 import { useState, useCallback, useEffect } from 'react';
 import {
-  DB_ACTIVE_MODELS,
-  INITIAL_PROCESS_RESULT,
-  INITIAL_ALABEL_LOGS,
-  MOCK_SN_DETAILS,
-  MOCK_ERROR_LOGS,
-  UNDO_REASONS,
-} from '../constants/alabelConstants';
+  lookupAlabelProcess,
+  searchAlabelSnDetails,
+  searchAlabelErrorLogs,
+} from '../services/autolineControlApi';
+
+const EMPTY_PROCESS_RESULT = {
+  identifier: '-',
+  type: 'sn',
+  detectedModel: '-',
+  modelCode: '',
+  carrierId: '-',
+  carrierStatus: '-',
+  currentStation: '-',
+  currentStationName: '-',
+  routerStep: '-',
+  stepName: '-',
+  wipStatus: '-',
+  keypartsCount: { bound: 0, total: 0 },
+  lastUpdated: '-',
+  routeHistory: [],
+};
 
 /**
  * Custom Hook quản lý toàn bộ dữ liệu, state tra cứu tiến trình,
@@ -15,12 +29,12 @@ import {
 export default function useAlabelHelperData() {
   // 1. State tra cứu tiến trình (Process Tracking)
   const [searchType, setSearchType] = useState('sn'); // 'sn' | 'carrier' | 'keypart'
-  const [searchQuery, setSearchQuery] = useState('SN8839210492-NV');
-  const [detectedModel, setDetectedModel] = useState('NVIDIA HGX B200 NVL (Blackwell)');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [detectedModel, setDetectedModel] = useState('');
   const [manualModel, setManualModel] = useState(''); // Để trống = tự động nhận diện
   const [isModelDropdownExpanded, setIsModelDropdownExpanded] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  const [processResult, setProcessResult] = useState(INITIAL_PROCESS_RESULT);
+  const [processResult, setProcessResult] = useState(EMPTY_PROCESS_RESULT);
 
   // 2. State điều phối 7 Sub-tabs
   const [activeSubTab, setActiveSubTab] = useState('undo_reset');
@@ -84,12 +98,12 @@ export default function useAlabelHelperData() {
 
   const [snDetailsForm, setSnDetailsForm] = useState({
     targetType: 'sn', // 'sn' | 'carrier'
-    targetCode: 'SN8839210492-NV',
+    targetCode: '',
     model: '', // '' = Tất cả dòng sản phẩm (Mặc định)
     topLimit: 100, // 50, 100, 200, 500, 1000
   });
 
-  const [snDetailsList, setSnDetailsList] = useState(MOCK_SN_DETAILS);
+  const [snDetailsList, setSnDetailsList] = useState([]);
   const [errorLogsForm, setErrorLogsForm] = useState({
     targetType: 'sn',
     targetCode: '',
@@ -101,10 +115,10 @@ export default function useAlabelHelperData() {
     station: '',
     topLimit: 100,
   });
-  const [errorLogsList] = useState(MOCK_ERROR_LOGS);
+  const [errorLogsList, setErrorLogsList] = useState([]);
 
   // 3. State quản lý Execution Logs Console
-  const [executionLogs, setExecutionLogs] = useState(INITIAL_ALABEL_LOGS);
+  const [executionLogs, setExecutionLogs] = useState([]);
   const [logFilterLevel, setLogFilterLevel] = useState('ALL');
   const [logKeyword, setLogKeyword] = useState('');
   const [autoScroll, setAutoScroll] = useState(true);
@@ -134,94 +148,114 @@ export default function useAlabelHelperData() {
     }
   }, [searchQuery, manualModel, autoDetectModel]);
 
-  // Handler: Tra cứu tiến trình (Process Lookup)
+  // Handler: Tra cứu tiến trình (Process Lookup) - Kết nối API thật
   const handleProcessLookup = useCallback(async () => {
     if (!searchQuery.trim()) return;
     setIsSearching(true);
 
-    await new Promise((resolve) => setTimeout(resolve, 450));
+    try {
+      const data = await lookupAlabelProcess({
+        searchType,
+        query: searchQuery.trim(),
+        model: manualModel || undefined,
+      });
 
-    const modelName = manualModel || autoDetectModel(searchQuery);
-    const newProcessResult = {
-      identifier: searchQuery.trim(),
-      type: searchType,
-      detectedModel: modelName,
-      modelCode: modelName.includes('GB200') ? 'GB200_NVL72' : 'HGX_B200_NVL',
-      carrierId: searchType === 'carrier' ? searchQuery.trim() : 'CARRIER-RFID-8819',
-      carrierStatus: 'ATTACHED_ON_CONVEYOR',
-      currentStation: 'ST03-SMT-A',
-      currentStationName: 'Trạm Lắp Ráp Bo Mạch SMT',
-      routerStep: '030',
-      stepName: 'KEYPART_PRECHECK_&_ASSEMBLY',
-      wipStatus: 'IN_PROCESS',
-      keypartsCount: {
-        bound: 4,
-        total: 5,
-      },
-      lastUpdated: new Date().toLocaleTimeString('vi-VN', { hour12: false }),
-      routeHistory: [
-        { step: '010', station: 'ST01-FEEDER', status: 'PASS', time: '09:20:15' },
-        { step: '020', station: 'ST02-SMT-SURFACE', status: 'PASS', time: '09:35:42' },
-        { step: '030', station: 'ST03-SMT-A', status: 'IN_PROCESS', time: '09:48:10' },
-      ],
-    };
+      const modelName = data?.detectedModel || manualModel || autoDetectModel(searchQuery);
+      const newProcessResult = {
+        identifier: data?.identifier || searchQuery.trim(),
+        type: data?.type || searchType,
+        detectedModel: modelName,
+        modelCode: data?.modelCode || modelName,
+        carrierId: data?.carrierId || '',
+        carrierStatus: data?.carrierStatus || 'UNKNOWN',
+        currentStation: data?.currentStation || '-',
+        currentStationName: data?.currentStationName || '-',
+        routerStep: data?.routerStep || '-',
+        stepName: data?.stepName || '-',
+        wipStatus: data?.wipStatus || 'IN_PROCESS',
+        keypartsCount: data?.keypartsCount || { bound: 0, total: 0 },
+        lastUpdated: data?.lastUpdated || new Date().toLocaleTimeString('vi-VN', { hour12: false }),
+        routeHistory: data?.routeHistory || [],
+      };
 
-    setProcessResult(newProcessResult);
+      setProcessResult(newProcessResult);
+      setDetectedModel(modelName);
 
-    // Đồng bộ vào form các sub-tab
-    setUndoResetForm((prev) => ({ ...prev, sn: searchQuery.trim() }));
-    setTransferForm((prev) => ({ ...prev, sn: searchQuery.trim() }));
-    setClearUndoForm((prev) => ({
-      ...prev,
-      targetType: searchType === 'carrier' ? 'carrier' : 'sn',
-      targetCode: searchQuery.trim(),
-      model: modelName.includes('GB200') ? 'GB200_NVL72' : 'HGX_B200_NVL',
-    }));
-    setCompensateForm((prev) => ({
-      ...prev,
-      sn: searchQuery.trim(),
-      carrierCode: searchType === 'carrier' ? searchQuery.trim() : prev.carrierCode || 'CARRIER-RFID-8819',
-      model: modelName.includes('GB200') ? 'GB200_NVL72' : 'HGX_B200_NVL',
-      targetStep: newProcessResult.routerStep || '030',
-    }));
-    setChangeKeypartForm((prev) => ({
-      ...prev,
-      targetType: searchType === 'carrier' ? 'carrier' : 'sn',
-      targetCode: searchQuery.trim(),
-      sn: searchQuery.trim(),
-      model: modelName.includes('GB200') ? 'GB200_NVL72' : 'HGX_B200_NVL',
-    }));
-    setSnDetailsForm((prev) => ({
-      ...prev,
-      targetType: searchType === 'carrier' ? 'carrier' : 'sn',
-      targetCode: searchQuery.trim(),
-      model: modelName.includes('GB200') ? 'GB200_NVL72' : 'HGX_B200_NVL',
-    }));
-    setErrorLogsForm((prev) => ({
-      ...prev,
-      targetType: searchType === 'carrier' ? 'carrier' : 'sn',
-      targetCode: searchQuery.trim(),
-      model: modelName.includes('GB200') ? 'GB200_NVL72' : 'HGX_B200_NVL',
-      station: newProcessResult.currentStation || 'ST03-SMT-A',
-    }));
+      // Đồng bộ vào form các sub-tab
+      const resolvedModel = newProcessResult.modelCode || modelName;
+      setUndoResetForm((prev) => ({ ...prev, sn: searchQuery.trim() }));
+      setTransferForm((prev) => ({ ...prev, sn: searchQuery.trim() }));
+      setClearUndoForm((prev) => ({
+        ...prev,
+        targetType: searchType === 'carrier' ? 'carrier' : 'sn',
+        targetCode: searchQuery.trim(),
+        model: resolvedModel,
+      }));
+      setCompensateForm((prev) => ({
+        ...prev,
+        sn: searchQuery.trim(),
+        carrierCode: searchType === 'carrier' ? searchQuery.trim() : newProcessResult.carrierId || prev.carrierCode,
+        model: resolvedModel,
+        targetStep: newProcessResult.routerStep || prev.targetStep,
+      }));
+      setChangeKeypartForm((prev) => ({
+        ...prev,
+        targetType: searchType === 'carrier' ? 'carrier' : 'sn',
+        targetCode: searchQuery.trim(),
+        sn: searchQuery.trim(),
+        model: resolvedModel,
+      }));
+      setSnDetailsForm((prev) => ({
+        ...prev,
+        targetType: searchType === 'carrier' ? 'carrier' : 'sn',
+        targetCode: searchQuery.trim(),
+        model: resolvedModel,
+      }));
+      setErrorLogsForm((prev) => ({
+        ...prev,
+        targetType: searchType === 'carrier' ? 'carrier' : 'sn',
+        targetCode: searchQuery.trim(),
+        model: resolvedModel,
+        station: newProcessResult.currentStation || prev.station,
+      }));
 
-    // Ghi nhận log tra cứu
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString('vi-VN', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
-    const lookupLog = {
-      id: `log-${Date.now()}`,
-      timestamp: timeStr,
-      level: 'INFO',
-      action: 'PROCESS_LOOKUP',
-      target: searchQuery.trim(),
-      latencyMs: 18,
-      message: `[LOOKUP_OK] Tìm thấy tiến trình cho [${searchType.toUpperCase()}]: ${searchQuery.trim()} tại trạm ST03-SMT-A (Step 030). Model: ${modelName}.`,
-      payload: { searchType, query: searchQuery.trim(), model: modelName },
-      response: { status: 'FOUND', station: 'ST03-SMT-A', routerStep: '030' },
-    };
-
-    setExecutionLogs((prev) => [lookupLog, ...prev]);
-    setIsSearching(false);
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('vi-VN', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      setExecutionLogs((prev) => [
+        {
+          id: `log-${Date.now()}`,
+          timestamp: timeStr,
+          level: 'INFO',
+          action: 'PROCESS_LOOKUP',
+          target: searchQuery.trim(),
+          latencyMs: 0,
+          message: `[LOOKUP_OK] Tìm thấy tiến trình cho [${searchType.toUpperCase()}]: ${searchQuery.trim()} tại trạm ${newProcessResult.currentStation} (Step ${newProcessResult.routerStep}). Model: ${modelName}.`,
+          payload: { searchType, query: searchQuery.trim(), model: modelName },
+          response: { status: 'FOUND', station: newProcessResult.currentStation, routerStep: newProcessResult.routerStep },
+        },
+        ...prev,
+      ]);
+    } catch (err) {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('vi-VN', { hour12: false }) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      const errMsg = err?.response?.data?.message || err?.message || 'Không tìm thấy dữ liệu tra cứu.';
+      setExecutionLogs((prev) => [
+        {
+          id: `log-${Date.now()}`,
+          timestamp: timeStr,
+          level: 'ERROR',
+          action: 'PROCESS_LOOKUP',
+          target: searchQuery.trim(),
+          latencyMs: 0,
+          message: `[LOOKUP_ERROR] ${errMsg}`,
+          payload: { searchType, query: searchQuery.trim(), model: manualModel },
+          response: { status: 'NOT_FOUND', error: errMsg },
+        },
+        ...prev,
+      ]);
+    } finally {
+      setIsSearching(false);
+    }
   }, [searchQuery, searchType, manualModel, autoDetectModel]);
 
   // Handler: Thực thi tác vụ 7 Sub-tabs
@@ -440,60 +474,90 @@ export default function useAlabelHelperData() {
       }
       case 'sndetails': {
         const targetType = snDetailsForm.targetType || 'sn';
-        const targetVal = snDetailsForm.targetCode || processResult.identifier || 'SN8839210492-NV';
-        const modelVal = snDetailsForm.model || 'TẤT CẢ DÒNG SẢN PHẨM';
+        const targetVal = snDetailsForm.targetCode || processResult.identifier || '';
+        const modelVal = snDetailsForm.model || '';
         const limitVal = snDetailsForm.topLimit || 100;
 
-        newLog = {
-          id: `log-${Date.now()}`,
-          timestamp: timeStr,
-          level: 'INFO',
-          action: 'SNDETAILS_FETCH',
-          target: `${targetType.toUpperCase()}: ${targetVal}`,
-          latencyMs: 22,
-          message: `[SNDETAILS_OK] Truy vấn thành công bảng sndetails cho ${targetType.toUpperCase()} '${targetVal}' (Model: ${modelVal}). Đã tải ${snDetailsList.length} bản ghi (Top Limit: ${limitVal}).`,
-          payload: {
+        try {
+          const rows = await searchAlabelSnDetails({
             targetType,
-            targetCode: targetVal,
-            model: modelVal,
+            targetCode: targetVal || undefined,
+            model: modelVal || undefined,
             topLimit: limitVal,
-            action: 'query_sndetails',
-          },
-          response: { totalRows: snDetailsList.length, status: 'OK', topLimit: limitVal },
-        };
+          });
+          setSnDetailsList(rows);
+          newLog = {
+            id: `log-${Date.now()}`,
+            timestamp: timeStr,
+            level: 'INFO',
+            action: 'SNDETAILS_FETCH',
+            target: `${targetType.toUpperCase()}: ${targetVal || 'ALL'}`,
+            latencyMs: 0,
+            message: `[SNDETAILS_OK] Truy vấn thành công bảng sndetails cho ${targetType.toUpperCase()} '${targetVal}'. Đã tải ${rows.length} bản ghi (Top Limit: ${limitVal}).`,
+            payload: { targetType, targetCode: targetVal, model: modelVal, topLimit: limitVal },
+            response: { totalRows: rows.length, status: 'OK', topLimit: limitVal },
+          };
+        } catch (err) {
+          newLog = {
+            id: `log-${Date.now()}`,
+            timestamp: timeStr,
+            level: 'ERROR',
+            action: 'SNDETAILS_FETCH',
+            target: `${targetType.toUpperCase()}: ${targetVal}`,
+            latencyMs: 0,
+            message: `[SNDETAILS_ERROR] ${err?.response?.data?.message || err?.message || 'Lỗi truy vấn sndetails'}`,
+            payload: { targetType, targetCode: targetVal, model: modelVal },
+            response: { status: 'ERROR' },
+          };
+        }
         break;
       }
       case 'error_logs': {
         const targetType = errorLogsForm.targetType || 'sn';
-        const targetVal = errorLogsForm.targetCode || processResult.identifier || 'TẤT CẢ';
-        const modelVal = errorLogsForm.model || 'TẤT CẢ MODEL';
-        const lineVal = errorLogsForm.line || 'TẤT CẢ CHUYỀN';
-        const sourceVal = errorLogsForm.errorSource || 'TẤT CẢ NGUỒN';
-        const stationVal = errorLogsForm.station || processResult.currentStation || 'TẤT CẢ TRẠM';
+        const targetVal = errorLogsForm.targetCode || '';
+        const modelVal = errorLogsForm.model || '';
+        const lineVal = errorLogsForm.line || '';
+        const sourceVal = errorLogsForm.errorSource || '';
+        const stationVal = errorLogsForm.station || '';
         const limitVal = errorLogsForm.topLimit || 100;
 
-        newLog = {
-          id: `log-${Date.now()}`,
-          timestamp: timeStr,
-          level: 'WARNING',
-          action: 'ERROR_LOGS_QUERY',
-          target: `${targetType.toUpperCase()}: ${targetVal} | Trạm: ${stationVal}`,
-          latencyMs: 26,
-          message: `[ERROR_LOGS_OK] Truy vấn thành công bảng ErrorLogs cho ${targetType.toUpperCase()} '${targetVal}' (Trạm: ${stationVal}, Chuyền: ${lineVal}, Nguồn: ${sourceVal}, Model: ${modelVal}). Đã tải ${errorLogsList.length} bản ghi lỗi (Top Limit: ${limitVal}).`,
-          payload: {
+        try {
+          const rows = await searchAlabelErrorLogs({
             targetType,
-            targetCode: targetVal,
-            model: modelVal,
-            productType: errorLogsForm.productType || 'TẤT CẢ',
-            line: lineVal,
-            errorSource: sourceVal,
-            stage: errorLogsForm.stage || 'TẤT CẢ',
-            station: stationVal,
+            targetCode: targetVal || undefined,
+            model: modelVal || undefined,
+            productType: errorLogsForm.productType || undefined,
+            line: lineVal || undefined,
+            errorSource: sourceVal || undefined,
+            stage: errorLogsForm.stage || undefined,
+            station: stationVal || undefined,
             topLimit: limitVal,
-            action: 'query_error_logs',
-          },
-          response: { count: errorLogsList.length, status: 'OK', topLimit: limitVal },
-        };
+          });
+          setErrorLogsList(rows);
+          newLog = {
+            id: `log-${Date.now()}`,
+            timestamp: timeStr,
+            level: 'WARNING',
+            action: 'ERROR_LOGS_QUERY',
+            target: `${targetType.toUpperCase()}: ${targetVal || 'ALL'} | Trạm: ${stationVal || 'ALL'}`,
+            latencyMs: 0,
+            message: `[ERROR_LOGS_OK] Truy vấn thành công bảng error_logs. Đã tải ${rows.length} bản ghi lỗi (Top Limit: ${limitVal}).`,
+            payload: { targetType, targetCode: targetVal, model: modelVal, line: lineVal, station: stationVal, topLimit: limitVal },
+            response: { count: rows.length, status: 'OK', topLimit: limitVal },
+          };
+        } catch (err) {
+          newLog = {
+            id: `log-${Date.now()}`,
+            timestamp: timeStr,
+            level: 'ERROR',
+            action: 'ERROR_LOGS_QUERY',
+            target: `${targetType.toUpperCase()}: ${targetVal}`,
+            latencyMs: 0,
+            message: `[ERROR_LOGS_ERROR] ${err?.response?.data?.message || err?.message || 'Lỗi truy vấn error_logs'}`,
+            payload: { targetType, targetCode: targetVal },
+            response: { status: 'ERROR' },
+          };
+        }
         break;
       }
       default:

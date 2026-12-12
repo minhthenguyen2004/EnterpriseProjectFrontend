@@ -85,39 +85,66 @@ export default function SfcActionDispatcherColumn({
         )}
       </div>
 
-      {/* Danh sách các nút tác vụ xếp theo hàng dọc */}
-      <ActionButton
-        isExecutingAction={isExecutingAction}
-        onExecuteGetAccessToken={onExecuteGetAccessToken}
-        isFoxconn={isFoxconn}
-        isAdapter={isAdapter}
-        accessToken={accessToken}
-        onExecuteInsertSN={onExecuteInsertSN}
-        onExecuteCheckSN={onExecuteCheckSN}
-        onExecuteCheckKeyparts={onExecuteCheckKeyparts}
-      />
+      {/* 1. Nhóm Kiểm tra & Xác thực */}
+      <div className={`rounded-xl border ${isFoxconn ? 'border-slate-200/80' : 'border-zinc-800'} p-3 space-y-2.5 ${isFoxconn ? 'bg-slate-50/50' : 'bg-zinc-950/40'}`}>
+        <div className={`text-[11px] font-black uppercase tracking-wider ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
+          Kiểm tra & Xác thực
+        </div>
+        <ActionButton
+          section="auth_verify"
+          isExecutingAction={isExecutingAction}
+          onExecuteGetAccessToken={onExecuteGetAccessToken}
+          isFoxconn={isFoxconn}
+          isAdapter={isAdapter}
+          accessToken={accessToken}
+          onExecuteInsertSN={onExecuteInsertSN}
+          onExecuteCheckSN={onExecuteCheckSN}
+          onExecuteCheckKeyparts={onExecuteCheckKeyparts}
+        />
+      </div>
 
-      {/* 2. Khung kết quả kiểm thử (Pass / Fail và nút InsertTestResult động theo mode) */}
-      <SfcTestResultFrame
-        mode={mode}
-        testResultStatus={testResultStatus}
-        onSelectResultStatus={onSelectResultStatus}
-        onExecuteInsertTestResult={onExecuteInsertTestResult}
-        isExecuting={Boolean(isExecutingAction)}
-      />
+      {/* 2. Nhóm Ghi dữ liệu & Kết quả kiểm thử (Test Result) */}
+      <div className={`rounded-xl border ${isFoxconn ? 'border-slate-200/80' : 'border-zinc-800'} p-3 space-y-2.5 ${isFoxconn ? 'bg-slate-50/50' : 'bg-zinc-950/40'}`}>
+        <div className={`text-[11px] font-black uppercase tracking-wider ${isFoxconn ? 'text-slate-600' : 'text-zinc-300'}`}>
+          Ghi dữ liệu & Kết quả kiểm thử (Test Result)
+        </div>
+        <ActionButton
+          section="insert_sn"
+          isExecutingAction={isExecutingAction}
+          onExecuteGetAccessToken={onExecuteGetAccessToken}
+          isFoxconn={isFoxconn}
+          isAdapter={isAdapter}
+          accessToken={accessToken}
+          onExecuteInsertSN={onExecuteInsertSN}
+          onExecuteCheckSN={onExecuteCheckSN}
+          onExecuteCheckKeyparts={onExecuteCheckKeyparts}
+        />
+        <SfcTestResultFrame
+          mode={mode}
+          testResultStatus={testResultStatus}
+          onSelectResultStatus={onSelectResultStatus}
+          onExecuteInsertTestResult={onExecuteInsertTestResult}
+          isExecuting={Boolean(isExecutingAction)}
+        />
+      </div>
 
-      {/* 3. Nút hoàn tác: SWITCH_UndoLinkSFC hoặc ADAPTER_UndoLinkSFC */}
-      <button
-        type="button"
-        disabled={Boolean(isExecutingAction)}
-        onClick={onOpenUndoModal}
-        className="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 transition-all duration-200 cursor-pointer select-none active:scale-98 disabled:opacity-50"
-      >
-        <svg className="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-        </svg>
-        <span className="font-mono">{undoButtonLabel}</span>
-      </button>
+      {/* 3. Nhóm Hoàn tác liên kết */}
+      <div className="rounded-xl border border-amber-500/25 p-3 space-y-2 bg-amber-500/5">
+        <div className="text-[11px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">
+          Hoàn tác liên kết
+        </div>
+        <button
+          type="button"
+          disabled={Boolean(isExecutingAction)}
+          onClick={onOpenUndoModal}
+          className="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 transition-all duration-200 cursor-pointer select-none active:scale-98 disabled:opacity-50"
+        >
+          <svg className="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+          </svg>
+          <span className="font-mono">{undoButtonLabel}</span>
+        </button>
+      </div>
 
       {/* 4. Chỗ hiển thị kết quả giao dịch gần nhất */}
       <SfcTransactionConsole

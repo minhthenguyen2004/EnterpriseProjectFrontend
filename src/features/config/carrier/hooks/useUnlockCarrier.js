@@ -1,9 +1,24 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  INITIAL_LOCKED_CARRIERS,
-  INITIAL_UNLOCK_HISTORY
-} from '../mock/unlockCarrierMockData';
+  getCarriersForUnlock,
+  getRecentUnlockHistory,
+  unlockCarriersBatch,
+} from '../services/unlockCarrierApi';
+
+const mapHistoryLog = (log) => ({
+  id: `UNL-${log.id}`,
+  timestamp: log.inspectionTime ? String(log.inspectionTime).replace('T', ' ').slice(0, 19) : '-',
+  employeeId: log.inspector || '-',
+  carrierCode: log.carrierCode || '-',
+  lineName: log.lineName || '-',
+  inspectionType: (log.inspectionType || 'manual').toLowerCase(),
+  resetCycleCount: (log.actionTaken || '').toUpperCase().includes('RESET'),
+  previousCycles: log.cycleCountAtInspection ?? 0,
+  result: log.result || 'PASS',
+  note: log.note || '',
+  statusAfter: log.result === 'PASS' ? 'ACTIVE' : 'LOCKED',
+});
 
 export default function useUnlockCarrier() {
   const { t } = useTranslation('carrier');
@@ -41,9 +56,30 @@ export default function useUnlockCarrier() {
     }));
   }, []);
 
-  // 2. Danh sách khay mẫu & Lịch sử mở khóa
-  const [carriersList, setCarriersList] = useState(INITIAL_LOCKED_CARRIERS);
-  const [historyList, setHistoryList] = useState(INITIAL_UNLOCK_HISTORY);
+  // 2. Danh sách khay & Lịch sử mở khóa từ Backend API
+  const [carriersList, setCarriersList] = useState([]);
+  const [historyList, setHistoryList] = useState([]);
+
+  const refreshUnlockData = useCallback(async (signal) => {
+    try {
+      const [carriers, history] = await Promise.all([
+        getCarriersForUnlock({}, signal ? { signal } : {}),
+        getRecentUnlockHistory(signal ? { signal } : {}),
+      ]);
+      setCarriersList(Array.isArray(carriers) ? carriers : []);
+      setHistoryList(Array.isArray(history) ? history.map(mapHistoryLog) : []);
+    } catch (err) {
+      if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+        console.error('Failed to load unlock carrier data:', err);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    refreshUnlockData(controller.signal);
+    return () => controller.abort();
+  }, [refreshUnlockData]);
 
   // 3. Quản lý Tabs (Cột 3: 'single' | 'line' | 'batch')
   const [activeTab, setActiveTab] = useState('single');
@@ -66,8 +102,8 @@ export default function useUnlockCarrier() {
       setScanError(null);
       const found = carriersList.find(
         (c) =>
-          c.carrierCode.toUpperCase() === code ||
-          c.rfidTag.toUpperCase().includes(code)
+          (c.carrierCode || '').toUpperCase() === code ||
+          (c.rfidTag || '').toUpperCase().includes(code)
       );
 
       if (found) {
@@ -75,27 +111,9 @@ export default function useUnlockCarrier() {
         setSingleCarrierCode(found.carrierCode);
         return found;
       } else {
-        // Tạo khay giả lập nếu không tìm thấy trong danh sách mẫu
-        const simulated = {
-          id: `CRR-CUSTOM-${Date.now().toString().slice(-4)}`,
-          carrierCode: code,
-          rfidTag: `E280-1160-CUSTOM-${Date.now().toString().slice(-4)}`,
-          lineName: 'Line01',
-          stationName: 'QC-ST01',
-          productName: 'GB200 NVL72',
-          carrierType: 'Standard Tray',
-          carrierTypeCategory: 'GPU_TRAY',
-          currentCycles: 1980,
-          maxCycles: 2000,
-          usagePercentage: 99.0,
-          status: 'LOCKED',
-          severity: 'urgent',
-          lockReason: t('unlock.toast.defaultLockReason'),
-          coplanarityDeviation: 0.09
-        };
-        setScannedCarrier(simulated);
-        setSingleCarrierCode(code);
-        return simulated;
+        setScannedCarrier(null);
+        setScanError(`Không tìm thấy khay có mã "${code}" trong cơ sở dữ liệu.`);
+        return null;
       }
     },
     [carriersList, singleCarrierCode, t]
@@ -243,8 +261,8 @@ export default function useUnlockCarrier() {
     }, 4000);
   }, []);
 
-  // 9. Nút Xác Nhận Dài Dưới Cùng (Submit lưu thông tin cả hai bên)
-  const handleConfirmUnlock = useCallback(() => {
+  // 9. Nút Xác Nhận Dài Dưới Cùng (Submit gọi API lưu Backend)
+  const handleConfirmUnlock = useCallback(async () => {
     // Validation
     if (!generalInfo.employeeId.trim()) {
       showToast(t('unlock.toast.errInputEmpId'), 'error');
@@ -274,80 +292,53 @@ export default function useUnlockCarrier() {
       targetCodes = batchQueue.map((item) => item.carrierCode);
     }
 
-    // Tạo bản ghi nhật ký
-    const nowStr = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    const newRecords = targetCodes.map((code, idx) => {
-      const matched = carriersList.find((c) => c.carrierCode === code);
-      return {
-        id: `UNL-${Date.now().toString().slice(-6)}-${idx + 1}`,
-        timestamp: nowStr,
-        employeeId: generalInfo.employeeId,
-        carrierCode: code,
-        lineName: matched ? matched.lineName : selectedLine || 'Line01',
+    try {
+      const res = await unlockCarriersBatch({
+        carrierCodes: targetCodes,
+        employeeId: generalInfo.employeeId.trim(),
         inspectionType: generalInfo.inspectionType,
         resetCycleCount: generalInfo.resetCycleCount,
-        previousCycles: matched ? matched.currentCycles : 2000,
         result: generalInfo.result,
         note: generalInfo.note || t('unlock.toast.defaultNote'),
-        statusAfter: generalInfo.result === 'PASS' ? 'ACTIVE' : 'LOCKED'
-      };
-    });
+        lineName: activeTab === 'line' ? selectedLine : undefined,
+      });
 
-    // Cập nhật danh sách khay
-    setCarriersList((prev) =>
-      prev.map((c) => {
-        if (targetCodes.includes(c.carrierCode)) {
-          return {
-            ...c,
-            status: generalInfo.result === 'PASS' ? 'ACTIVE' : 'LOCKED',
-            currentCycles:
-              generalInfo.resetCycleCount && generalInfo.result === 'PASS'
-                ? 0
-                : c.currentCycles,
-            usagePercentage:
-              generalInfo.resetCycleCount && generalInfo.result === 'PASS'
-                ? 0
-                : c.usagePercentage,
-            lastInspector: generalInfo.employeeId,
-            lastInspectionDate: nowStr
-          };
-        }
-        return c;
-      })
-    );
+      const unlockedCount = res?.unlockedCount ?? targetCodes.length;
+      const countStr =
+        unlockedCount === 1
+          ? t('unlock.toast.singleCarrierTarget', { code: targetCodes[0] })
+          : t('unlock.toast.multiCarrierTarget', { count: unlockedCount });
+      showToast(
+        generalInfo.result === 'PASS'
+          ? t('unlock.toast.successPass', { target: countStr })
+          : t('unlock.toast.warningFail', { target: countStr }),
+        generalInfo.result === 'PASS' ? 'success' : 'warning'
+      );
 
-    // Cập nhật nhật ký
-    setHistoryList((prev) => [...newRecords, ...prev]);
+      await refreshUnlockData();
 
-    // Toast thành công
-    const countStr =
-      targetCodes.length === 1
-        ? t('unlock.toast.singleCarrierTarget', { code: targetCodes[0] })
-        : t('unlock.toast.multiCarrierTarget', { count: targetCodes.length });
-    showToast(
-      generalInfo.result === 'PASS'
-        ? t('unlock.toast.successPass', { target: countStr })
-        : t('unlock.toast.warningFail', { target: countStr }),
-      generalInfo.result === 'PASS' ? 'success' : 'warning'
-    );
-
-    // Dọn dẹp form sau khi lưu
-    if (activeTab === 'single') {
-      setSingleCarrierCode('');
-      setScannedCarrier(null);
-    } else if (activeTab === 'line') {
-      setSelectedLineCarrierCodes([]);
-    } else if (activeTab === 'batch') {
-      setBatchQueue([]);
+      if (activeTab === 'single') {
+        setSingleCarrierCode('');
+        setScannedCarrier(null);
+      } else if (activeTab === 'line') {
+        setSelectedLineCarrierCodes([]);
+      } else if (activeTab === 'batch') {
+        setBatchQueue([]);
+      }
+      return true;
+    } catch (err) {
+      showToast(
+        err?.response?.data?.message || err?.message || 'Không thể mở khóa khay gá.',
+        'error'
+      );
+      return false;
     }
-
-    return true;
   }, [
     activeTab,
     batchQueue,
-    carriersList,
     generalInfo,
     handleScanCarrier,
+    refreshUnlockData,
     scannedCarrier,
     selectedLine,
     selectedLineCarrierCodes,

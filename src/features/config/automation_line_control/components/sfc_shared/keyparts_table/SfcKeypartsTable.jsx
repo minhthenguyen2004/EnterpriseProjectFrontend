@@ -76,7 +76,7 @@ export default function SfcKeypartsTable({
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-[11px] px-2 py-1 rounded-md bg-slate-200/60 dark:bg-zinc-800 font-mono text-slate-600 dark:text-zinc-300">
+          <span className={`text-[11px] px-2 py-1 rounded-md ${isFoxconn ? 'bg-slate-200/60 text-slate-700' : 'bg-zinc-800 text-zinc-300'} font-semibold`}>
             {t('control.sfc.keypartsTable.selectedCount')} <strong className="text-blue-600 dark:text-[#76B900]">{selectedCount}</strong>/{keyparts.length}
           </span>
         </div>

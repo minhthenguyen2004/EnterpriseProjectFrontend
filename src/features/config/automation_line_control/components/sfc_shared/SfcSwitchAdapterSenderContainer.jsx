@@ -20,6 +20,8 @@ import UndoLinkConfirmModal from './modals/UndoLinkConfirmModal';
 export default function SfcSwitchAdapterSenderContainer({
   mode = 'switch',
   filters,
+  sfcOptions,
+  onSearchContext,
   onFilterChange,
   onResetFilters,
   keyparts,
@@ -115,9 +117,10 @@ export default function SfcSwitchAdapterSenderContainer({
       {/* 1. Thanh lọc thông tin 5 trường xếp hàng ngang (Dùng chung 100%) */}
       <SfcFilterBar
         filters={filters}
+        options={sfcOptions}
         onFilterChange={onFilterChange}
         onResetFilters={onResetFilters}
-        onSearch={() => executeCheckSerialNumber(mode)}
+        onSearch={() => (onSearchContext ? onSearchContext(mode) : executeCheckSerialNumber(mode))}
       />
 
       {/* 2. Bố cục chia tỉ lệ 2 : 1 */}

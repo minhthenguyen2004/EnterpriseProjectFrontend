@@ -1,28 +1,24 @@
-import { useState, useMemo, useCallback } from 'react';
-import {
-  MOCK_ACTION_LOGS,
-} from '../constants/actionLogsConstants';
+import { useState, useMemo, useCallback, useEffect } from 'react';
+import { searchActionLogs } from '../services/autolineControlApi';
 
 /**
  * Custom Hook: useActionLogsRestoreData
- * Quản lý trạng thái lọc, phân trang, xem chi tiết, đối soát Diff và Safe Restore
+ * Quản lý trạng thái lọc, phân trang, xem chi tiết, đối soát Diff (Read-Only từ API)
  */
 export default function useActionLogsRestoreData(initialFilters = {}) {
-  // Khoảng thời gian mặc định: 7 ngày trước đến cuối ngày hiện tại
-  const defaultFromDate = '2026-10-29T00:00';
-  const defaultToDate = '2026-11-05T23:59';
-
   // 1. State bộ lọc 5 trường
   const [filters, setFilters] = useState({
-    fromDate: defaultFromDate,
-    toDate: defaultToDate,
+    fromDate: '',
+    toDate: '',
     actionType: 'ALL',
     subsystem: 'ALL',
     keyword: initialFilters?.snCarrier || '',
   });
 
-  // State lưu danh sách log hoạt động (có thể cập nhật động khi restore)
-  const [logsList, setLogsList] = useState(MOCK_ACTION_LOGS);
+  // State lưu danh sách log hoạt động từ API
+  const [logsList, setLogsList] = useState([]);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   // 2. State phân trang & số dòng hiển thị
   const [pageSize, setPageSize] = useState(25);
@@ -63,73 +59,48 @@ export default function useActionLogsRestoreData(initialFilters = {}) {
   // Làm sạch bộ lọc
   const handleResetFilters = useCallback(() => {
     setFilters({
-      fromDate: defaultFromDate,
-      toDate: defaultToDate,
+      fromDate: '',
+      toDate: '',
       actionType: 'ALL',
       subsystem: 'ALL',
       keyword: '',
     });
     setCurrentPage(1);
     showToast('Đã đặt lại toàn bộ tiêu chí lọc về mặc định.', 'info');
-  }, [defaultFromDate, defaultToDate, showToast]);
+  }, [showToast]);
 
-  // Áp dụng bộ lọc lên danh sách Logs
-  const filteredLogs = useMemo(() => {
-    return logsList.filter((log) => {
-      // 1. Lọc theo thời gian
-      if (filters.fromDate) {
-        const fromTime = new Date(filters.fromDate).getTime();
-        const logTime = new Date(log.timestamp.replace(' ', 'T')).getTime();
-        if (!isNaN(fromTime) && !isNaN(logTime) && logTime < fromTime) {
-          return false;
+  // Tải danh sách Action Logs từ Backend API
+  useEffect(() => {
+    const controller = new AbortController();
+    searchActionLogs(
+      {
+        fromDate: filters.fromDate || undefined,
+        toDate: filters.toDate || undefined,
+        actionType: filters.actionType || 'ALL',
+        subsystem: filters.subsystem || 'ALL',
+        keyword: filters.keyword?.trim() || undefined,
+        page: Math.max(0, currentPage - 1),
+        size: pageSize,
+      },
+      { signal: controller.signal }
+    )
+      .then((res) => {
+        setLogsList(res?.items || []);
+        setTotalRecords(res?.totalRecords ?? 0);
+        setTotalPages(Math.max(1, res?.totalPages ?? 1));
+      })
+      .catch((err) => {
+        if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+          console.error('Failed to load action logs:', err);
         }
-      }
-      if (filters.toDate) {
-        const toTime = new Date(filters.toDate).getTime();
-        const logTime = new Date(log.timestamp.replace(' ', 'T')).getTime();
-        if (!isNaN(toTime) && !isNaN(logTime) && logTime > toTime) {
-          return false;
-        }
-      }
+      });
 
-      // 2. Lọc theo Hành Động
-      if (filters.actionType !== 'ALL' && log.actionType !== filters.actionType) {
-        return false;
-      }
+    return () => controller.abort();
+  }, [filters, currentPage, pageSize]);
 
-      // 3. Lọc theo Phân Hệ
-      if (filters.subsystem !== 'ALL' && log.subsystem !== filters.subsystem) {
-        return false;
-      }
-
-      // 4. Lọc theo từ khóa tìm kiếm (Mã thẻ, SN, Carrier, bảng đích, mô tả...)
-      if (filters.keyword && filters.keyword.trim() !== '') {
-        const kw = filters.keyword.trim().toLowerCase();
-        const matchId = log.id.toLowerCase().includes(kw);
-        const matchOperator = log.operatorId.toLowerCase().includes(kw);
-        const matchTarget = log.targetCode.toLowerCase().includes(kw);
-        const matchTable = log.targetTable.toLowerCase().includes(kw);
-        const matchDesc = log.description.toLowerCase().includes(kw);
-        if (!matchId && !matchOperator && !matchTarget && !matchTable && !matchDesc) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  }, [logsList, filters]);
-
-  // Tính toán phân trang
-  const totalRecords = filteredLogs.length;
-  const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
-
-  // Đảm bảo currentPage không vượt quá totalPages
+  const filteredLogs = useMemo(() => logsList, [logsList]);
   const validCurrentPage = Math.min(currentPage, totalPages);
-
-  const paginatedLogs = useMemo(() => {
-    const startIndex = (validCurrentPage - 1) * pageSize;
-    return filteredLogs.slice(startIndex, startIndex + pageSize);
-  }, [filteredLogs, validCurrentPage, pageSize]);
+  const paginatedLogs = filteredLogs;
 
   // Modal Handlers: Xem Chi Tiết
   const handleOpenDetail = useCallback((log) => {

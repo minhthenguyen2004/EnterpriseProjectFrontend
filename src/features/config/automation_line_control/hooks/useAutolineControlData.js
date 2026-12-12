@@ -1,34 +1,151 @@
-import { useState, useCallback } from 'react';
-import {
-  DEFAULT_FILTER,
-  INITIAL_KEYPARTS,
-  INITIAL_TRANSACTION,
-} from '../constants/sfcControlConstants';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { getAutolineControlOptions, getSfcContext } from '../services/autolineControlApi';
+
+const EMPTY_FILTER = {
+  searchTerm: '',
+  serialNumber: '',
+  productFamily: '',
+  stationGroup: '',
+  host: '',
+  stationIp: '',
+};
 
 /**
  * Custom Hook quản lý dữ liệu, bộ lọc và các tác vụ phát lệnh dùng chung cho cả SFC Switch và SFC Adapter
  */
 export default function useAutolineControlData() {
   const [activeTab, setActiveTab] = useState('sfc_switch');
-  const [filters, setFilters] = useState(DEFAULT_FILTER);
-  const [keyparts, setKeyparts] = useState(INITIAL_KEYPARTS);
+  const [filters, setFilters] = useState(EMPTY_FILTER);
+  const [sfcOptions, setSfcOptions] = useState({
+    models: [],
+    stations: [],
+  });
+  const [scannedStations, setScannedStations] = useState([]);
+  const [keyparts, setKeyparts] = useState([]);
   const [testResultStatus, setTestResultStatus] = useState('PASS'); // 'PASS' | 'FAIL'
-  const [latestTransaction, setLatestTransaction] = useState(INITIAL_TRANSACTION);
+  const [latestTransaction, setLatestTransaction] = useState(null);
   const [isExecutingAction, setIsExecutingAction] = useState(null); // string | null
   const [isUndoModalOpen, setIsUndoModalOpen] = useState(false);
   const [accessToken, setAccessToken] = useState(null); // Bearer token cho Adapter mode
+  const contextAbortRef = useRef(null);
 
-  // Cập nhật từng trường bộ lọc
-  const handleFilterChange = useCallback((field, value) => {
-    setFilters((prev) => ({
-      ...prev,
-      [field]: value,
-    }));
-  }, []);
+  const currentMode = activeTab === 'sfc_adapter' ? 'adapter' : 'switch';
+
+  // Tải danh mục models & stations theo mode (switch / adapter -> customer)
+  useEffect(() => {
+    if (activeTab !== 'sfc_switch' && activeTab !== 'sfc_adapter') return;
+    const controller = new AbortController();
+    getAutolineControlOptions({ mode: currentMode }, { signal: controller.signal })
+      .then((opts) => {
+        const models = opts?.models || [];
+        const stations = opts?.stations || [];
+        setSfcOptions({ models, stations });
+        setFilters((prev) => ({
+          ...prev,
+          productFamily: models.some((m) => m.id === prev.productFamily) ? prev.productFamily : (models[0]?.id || ''),
+          stationGroup: stations.some((s) => s.id === prev.stationGroup) ? prev.stationGroup : (stations[0]?.id || ''),
+        }));
+      })
+      .catch((err) => {
+        if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+          console.error('Failed to load autoline control options:', err);
+        }
+      });
+    return () => controller.abort();
+  }, [activeTab, currentMode]);
+
+  // Nạp context & keyparts theo productFamily + stationGroup đã chọn
+  const loadStationContext = useCallback(
+    async (modeOverride, nextProduct, nextStation, nextSearchTerm) => {
+      const targetMode = modeOverride || currentMode;
+      if (contextAbortRef.current) {
+        contextAbortRef.current.abort();
+      }
+      const controller = new AbortController();
+      contextAbortRef.current = controller;
+
+      try {
+        const ctx = await getSfcContext(
+          {
+            mode: targetMode,
+            searchTerm: nextSearchTerm?.trim() || undefined,
+            productFamily: nextProduct || undefined,
+            stationGroup: nextStation || undefined,
+          },
+          { signal: controller.signal }
+        );
+        if (Array.isArray(ctx.availableStations) && ctx.availableStations.length > 0 && !nextStation) {
+          setScannedStations(ctx.availableStations);
+        }
+        setFilters((prev) => ({
+          ...prev,
+          serialNumber: ctx.serialNumber ?? prev.serialNumber ?? '',
+          productFamily: ctx.productFamily || prev.productFamily,
+          stationGroup: ctx.stationGroup || prev.stationGroup,
+          host: ctx.host ?? '',
+          stationIp: ctx.stationIp ?? '',
+        }));
+        if (Array.isArray(ctx.keyparts)) {
+          setKeyparts(ctx.keyparts);
+        }
+      } catch (err) {
+        if (err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
+          console.error('Failed to search SFC context:', err);
+        }
+      }
+    },
+    [currentMode]
+  );
+
+  // Tìm kiếm context trạm & danh sách keyparts thật từ CSDL theo SN / Carrier
+  const searchSfcContext = useCallback(
+    async (modeOverride) => {
+      await loadStationContext(modeOverride, undefined, undefined, filters.searchTerm);
+    },
+    [loadStationContext, filters.searchTerm]
+  );
+
+  // Cập nhật từng trường bộ lọc (khi đổi productFamily hoặc stationGroup thì tự nạp keyparts của trạm)
+  const handleFilterChange = useCallback(
+    (field, value) => {
+      if (field === 'productFamily') {
+        setScannedStations([]);
+        const selectedProdName = (value || '').split('::')[0].trim().toUpperCase();
+        const matchingStations = (sfcOptions.stations || []).filter(
+          (s) => !s.productName || !selectedProdName || s.productName.trim().toUpperCase() === selectedProdName
+        );
+        const nextStation = matchingStations[0]?.id || '';
+        setFilters((prev) => ({
+          ...prev,
+          productFamily: value,
+          stationGroup: nextStation,
+        }));
+        loadStationContext(currentMode, value, nextStation, filters.searchTerm);
+        return;
+      }
+
+      if (field === 'stationGroup') {
+        setFilters((prev) => ({
+          ...prev,
+          stationGroup: value,
+        }));
+        loadStationContext(currentMode, filters.productFamily, value, filters.searchTerm);
+        return;
+      }
+
+      setFilters((prev) => ({
+        ...prev,
+        [field]: value,
+      }));
+    },
+    [sfcOptions.stations, currentMode, filters.productFamily, filters.searchTerm, loadStationContext]
+  );
 
   // Đặt lại bộ lọc về mặc định
   const handleResetFilters = useCallback(() => {
-    setFilters(DEFAULT_FILTER);
+    setFilters(EMPTY_FILTER);
+    setScannedStations([]);
+    setKeyparts([]);
   }, []);
 
   // Chọn / Bỏ chọn từng dòng Keypart
@@ -320,6 +437,11 @@ export default function useAutolineControlData() {
     activeTab,
     setActiveTab,
     filters,
+    sfcOptions: {
+      ...sfcOptions,
+      stations: scannedStations.length > 0 ? scannedStations : sfcOptions.stations,
+    },
+    searchSfcContext,
     handleFilterChange,
     handleResetFilters,
     keyparts,
