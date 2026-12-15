@@ -4,6 +4,7 @@ import AutomationLineManagement from '../features/management/automation_line_man
 import MachineStatusManagement from '../features/management/machine_status_management/MachineStatusManagement';
 
 const Login = lazy(() => import('../features/auth/login/Login'));
+const WelcomeBannerPage = lazy(() => import('../features/misc/WelcomeBannerPage'));
 
 
 // CONFIG routes
@@ -20,6 +21,8 @@ const MesErrorCodeListPage = lazy(() => import('../features/config/mes_error_cod
 
 // API MANAGEMENT routes
 const ApiRequestHistoryPage = lazy(() => import('../features/api_management/api_request_history/ApiRequestHistoryPage'));
+const AccessControlPage = lazy(() => import('../features/authorization/access_control/AccessControlPage'));
+const RegisterUserPage = lazy(() => import('../features/authorization/account_registration/RegisterUserPage'));
 
 /**
  * Danh sách Route công khai
@@ -37,15 +40,16 @@ export const protectedRoutes = [
     // Chuyển hướng mặc định về Chuyền Tự Động
   {
     path: '/',
-    element: <Navigate to="/autoline-management" replace />,
+    element: <WelcomeBannerPage />,
   },
   {
     path: '/dashboard',
-    element: <Navigate to="/autoline-management" replace />,
+    element: <WelcomeBannerPage />,
   },
   {
     path: '/autoline-management',
     element: <AutomationLineManagement />,
+    requiredPermissions: ['AUTOLINE_MGMT:VIEW'],
   },
   {
     path: '/autoline',
@@ -58,7 +62,17 @@ export const protectedRoutes = [
   {
     path: '/machine-status',
     element: <MachineStatusManagement />,
-
+    requiredPermissions: ['MACHINE_STATUS:VIEW'],
+  },
+  {
+    path: '/access-control',
+    element: <AccessControlPage />,
+    requiredRoles: ['ADMIN', 'SUPER_ADMIN'],
+  },
+  {
+    path: '/register-user',
+    element: <RegisterUserPage />,
+    requiredRoles: ['SUPER_ADMIN'],
   },
 
   // Nhóm CONFIG routes
@@ -73,14 +87,17 @@ export const protectedRoutes = [
   {
     path: '/config/carrier',
     element: <CarrierConfigPage />,
+    requiredPermissions: ['CARRIER:VIEW'],
   },
   {
     path: '/config/machine',
     element: <MachineConfigPage />,
+    requiredPermissions: ['MACHINE_CONFIG:VIEW'],
   },
   {
     path: '/config/automation-line',
     element: <AutomationLineControlPage />,
+    requiredPermissions: ['AUTOLINE_CONTROL:VIEW'],
   },
   {
     path: '/config/station-layout',
@@ -93,10 +110,12 @@ export const protectedRoutes = [
   {
     path: '/config/unlock-carrier',
     element: <UnlockCarrierPage />,
+    requiredPermissions: ['CARRIER:VIEW'],
   },
   {
     path: '/config/autoline-operations',
     element: <AutolineOperationsPage />,
+    requiredPermissions: ['AUTOLINE_OPS:VIEW'],
   },
   {
     path: '/autoline-operations',

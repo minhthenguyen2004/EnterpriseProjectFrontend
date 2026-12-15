@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import useTheme from '../../hooks/useTheme';
 import useSidebar from '../../hooks/useSidebar';
+import { usePermission } from '../../hooks/usePermission';
 import { menuGroups } from '../../utils/Menu';
 
 export default function Sidebar() {
   const { brand, language } = useTheme();
   const { isOpen, closeSidebar } = useSidebar();
+  const { hasRole, hasPermission } = usePermission();
   const location = useLocation();
 
   const isFoxconn = brand === 'foxconn';
@@ -119,7 +121,14 @@ export default function Sidebar() {
         }`}
       >
         <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 pt-3 space-y-4 scrollbar-thin">
-          {menuGroups.map((group) => (
+          {menuGroups.map((group) => {
+            const visibleItems = group.items.filter((item) => {
+              const roleOk = !item.requiredRoles || item.requiredRoles.some((r) => hasRole(r));
+              const permOk = !item.requiredPermission || hasPermission(item.requiredPermission);
+              return roleOk && permOk;
+            });
+            if (visibleItems.length === 0) return null;
+            return (
             <div key={group.id} className="space-y-1">
               <div
                 className={`px-3 py-1 text-[13px] font-bold uppercase tracking-wider select-none ${
@@ -130,7 +139,7 @@ export default function Sidebar() {
               </div>
 
               <div className="space-y-1.5">
-                {group.items.map((item) => {
+                {visibleItems.map((item) => {
                   const itemKey = item.id || item.path || item.name?.en || item.name?.vi;
                   const hasChildren = Array.isArray(item.children) && item.children.length > 0;
 
@@ -296,7 +305,8 @@ export default function Sidebar() {
                 })}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       </aside>
     </>

@@ -2,7 +2,8 @@ const initialState = {
     jwtToken: "",
     username: "",
     cardId: "",
-    roles: []
+    roles: [],
+    permissions: []
 }
 
 export const authReducer = (state = initialState, action) => {
@@ -13,7 +14,8 @@ export const authReducer = (state = initialState, action) => {
                 jwtToken: action.payload?.jwtToken,
                 username: action.payload?.username,
                 cardId: action.payload?.cardId,
-                roles: action.payload?.roles
+                roles: action.payload?.roles,
+                permissions: action.payload?.permissions || []
             }
         }
 
@@ -23,7 +25,8 @@ export const authReducer = (state = initialState, action) => {
                 jwtToken: "",
                 username: "",
                 cardId: "",
-                roles: []
+                roles: [],
+                permissions: []
             }
         }
         default:

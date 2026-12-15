@@ -29,7 +29,7 @@ export const authenticateSignInUser = (sendData, toast, reset, navigate, setLoad
         setLoader(false);
         reset();
         toast.success("Login successful");
-        navigate("/autoline-management");
+        navigate("/");
 
     } catch (error) {
         setLoader(false);

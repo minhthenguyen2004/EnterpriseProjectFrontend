@@ -15,7 +15,8 @@ const initialState = {
         jwtToken: savedAuth?.jwtToken || "",
         username: savedAuth?.username || "",
         cardId: savedAuth?.cardId || "",
-        roles: savedAuth?.roles || []
+        roles: savedAuth?.roles || [],
+        permissions: savedAuth?.permissions || []
     }
 };
 
