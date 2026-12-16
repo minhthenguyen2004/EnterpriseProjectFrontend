@@ -40,7 +40,8 @@ export const menuGroups = [
       {
         name: { vi: 'PHÂN QUYỀN HỆ THỐNG', en: 'ACCESS CONTROL', zh: '权限管理' },
         path: '/access-control',
-        requiredRoles: ['ADMIN', 'SUPER_ADMIN'],
+        requiredRoles: ['SUPER_ADMIN'],
+        requiredPermission: 'ACCESS_CONTROL:VIEW',
         icon: (
           <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -51,6 +52,7 @@ export const menuGroups = [
         name: { vi: 'ĐĂNG KÝ TÀI KHOẢN', en: 'REGISTER ACCOUNT', zh: '注册账号' },
         path: '/register-user',
         requiredRoles: ['SUPER_ADMIN'],
+        requiredPermission: 'USER:CREATE',
         icon: (
           <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
@@ -193,6 +195,7 @@ export const menuGroups = [
         id: 'api_request_log',
         name: { vi: 'NHẬT KÝ YÊU CẦU API', en: 'API REQUEST LOG', zh: 'API 请求日志' },
         path: '/api/request-log',
+        requiredPermission: 'API_LOG:VIEW',
         icon: (
           <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />

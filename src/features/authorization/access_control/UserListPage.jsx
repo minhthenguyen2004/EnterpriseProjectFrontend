@@ -1,4 +1,4 @@
-function UserListPage({ isFoxconn, filteredUsers, formatRole, text, setViewUser, setEditUser, openAssignModal }) {
+function UserListPage({ isFoxconn, filteredUsers, formatRole, text, setViewUser, setEditUser, openAssignModal, handleDeleteUser }) {
     return (
         <div
         className={`overflow-x-auto border rounded-xl shadow-sm ${
@@ -56,6 +56,12 @@ function UserListPage({ isFoxconn, filteredUsers, formatRole, text, setViewUser,
                     }`}
                   >
                     {text.assign}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteUser(u)}
+                    className="px-2.5 py-1 text-xs rounded border border-rose-300 text-rose-600 dark:border-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  >
+                    {text.delete}
                   </button>
                 </td>
               </tr>

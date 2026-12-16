@@ -1,4 +1,5 @@
 import api from "../../api/api";
+import { showCenterNotify } from "../../components/common/CenterNotification";
 
 export const isLoading = (loading = true) => {
     return {
@@ -28,12 +29,12 @@ export const authenticateSignInUser = (sendData, toast, reset, navigate, setLoad
         localStorage.setItem("auth", JSON.stringify(data));
         setLoader(false);
         reset();
-        toast.success("Login successful");
+        showCenterNotify({ type: "success", message: "Login successful" });
         navigate("/");
 
     } catch (error) {
         setLoader(false);
-        toast.error(error?.response?.data?.message || "Internal Server Error");
+        showCenterNotify({ type: "fail", message: error?.response?.data?.message || "Internal Server Error" });
     } finally {
         setLoader(false);
     }
@@ -47,7 +48,7 @@ export const logoutUser = (toast, navigate) => async (dispatch) => {
             type: "LOGOUT",
         });
 
-        toast.success("Logout successful");
+        showCenterNotify({ type: "success", message: "Logout successful" });
         navigate('/login');
 
         localStorage.removeItem("auth");

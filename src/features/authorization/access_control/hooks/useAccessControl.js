@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { showCenterNotify } from '../../../../components/common/CenterNotification';
 import { accessControlService } from '../services/accessControlService';
 
 const filterPermissionsByGeneralRole = (allPermissions, generalRole) => {
@@ -19,6 +20,8 @@ export function useAccessControl(text) {
   const [message, setMessage] = useState('');
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [viewUser, setViewUser] = useState(null);
   const [editUser, setEditUser] = useState(null);
@@ -59,6 +62,17 @@ export function useAccessControl(text) {
     return matchSearch && matchRole;
   });
 
+  const totalItems = filteredUsers.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedUsers = filteredUsers.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+  const handlePageChange = (page) => setCurrentPage(page);
+  const handlePageSizeChange = (size) => {
+    setPageSize(size);
+    setCurrentPage(1);
+  };
+
   const openAssignModal = (user) => {
     const currentRole = user.roles?.[0] || 'ROLE_USER';
     setAssignUser(user);
@@ -70,7 +84,11 @@ export function useAccessControl(text) {
   const handleGeneralRoleChange = (roleName) => {
     setSelectedGeneralRole(roleName);
     const roleObj = roles.find((r) => r.roleName === roleName);
-    setSelectedPerms(roleObj?.permissions || []);
+    if (roleName === 'ROLE_SUPER_ADMIN' && (!roleObj?.permissions || roleObj.permissions.length === 0)) {
+      setSelectedPerms(permissions.map((p) => p.code));
+    } else {
+      setSelectedPerms(roleObj?.permissions || []);
+    }
   };
 
   const togglePerm = (code) => {
@@ -88,10 +106,12 @@ export function useAccessControl(text) {
         status: editUser.status,
       });
       setMessage(text.savedSuccess);
+      showCenterNotify({ type: 'success', message: text.savedSuccess });
       setEditUser(null);
       loadData();
     } catch {
       setMessage(text.savedError);
+      showCenterNotify({ type: 'fail', message: text.savedError });
     }
   };
 
@@ -103,10 +123,25 @@ export function useAccessControl(text) {
         await accessControlService.updateUserPermissions(assignUser.id, selectedPerms);
       }
       setMessage(text.savedSuccess);
+      showCenterNotify({ type: 'success', message: text.savedSuccess });
       setAssignUser(null);
       loadData();
     } catch {
       setMessage(text.savedError);
+      showCenterNotify({ type: 'fail', message: text.savedError });
+    }
+  };
+
+  const handleDeleteUser = async (user) => {
+    if (!window.confirm(`${text.confirmDelete} ${user.cardId || user.username}?`)) return;
+    try {
+      await accessControlService.deleteUser(user.id);
+      setMessage(text.savedSuccess);
+      showCenterNotify({ type: 'success', message: text.savedSuccess });
+      loadData();
+    } catch {
+      setMessage(text.savedError);
+      showCenterNotify({ type: 'fail', message: text.savedError });
     }
   };
 
@@ -120,6 +155,13 @@ export function useAccessControl(text) {
     roleFilter,
     setRoleFilter,
     filteredUsers,
+    paginatedUsers,
+    currentPage: safePage,
+    pageSize,
+    totalItems,
+    totalPages,
+    handlePageChange,
+    handlePageSizeChange,
     viewUser,
     setViewUser,
     editUser,
@@ -135,6 +177,7 @@ export function useAccessControl(text) {
     togglePerm,
     handleSaveEditUser,
     handleSaveAssign,
+    handleDeleteUser,
   };
 }
 

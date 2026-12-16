@@ -6,7 +6,7 @@ export const GENERAL_ROLES = [
 
 export const ACCESS_CONTROL_LABELS = {
   vi: {
-    title: 'Phân Quyền Hệ Thống',
+    title: 'PHÂN QUYỀN HỆ THỐNG',
     subtitle: 'Quản lý danh sách người dùng và phân quyền chi tiết theo vai trò',
     searchPlaceholder: 'Tìm theo Card ID hoặc Họ tên...',
     allRoles: 'Tất cả quyền',
@@ -19,6 +19,8 @@ export const ACCESS_CONTROL_LABELS = {
     view: 'Xem chi tiết',
     edit: 'Sửa thông tin',
     assign: 'Phân quyền',
+    delete: 'Xóa',
+    confirmDelete: 'Bạn có chắc chắn muốn xóa tài khoản',
     close: 'Đóng',
     save: 'Lưu thay đổi',
     selectGeneralRole: '1. Chọn Quyền chung',
@@ -29,7 +31,7 @@ export const ACCESS_CONTROL_LABELS = {
     savedError: 'Có lỗi xảy ra khi lưu.',
   },
   en: {
-    title: 'Access Control',
+    title: 'ACCESS CONTROL',
     subtitle: 'Manage user list and role-based detailed permissions',
     searchPlaceholder: 'Search by Card ID or Name...',
     allRoles: 'All roles',
@@ -42,6 +44,8 @@ export const ACCESS_CONTROL_LABELS = {
     view: 'View',
     edit: 'Edit',
     assign: 'Permissions',
+    delete: 'Delete',
+    confirmDelete: 'Are you sure you want to delete account',
     close: 'Close',
     save: 'Save Changes',
     selectGeneralRole: '1. Select General Role',
@@ -65,6 +69,8 @@ export const ACCESS_CONTROL_LABELS = {
     view: '查看详情',
     edit: '编辑信息',
     assign: '分配权限',
+    delete: '删除',
+    confirmDelete: '确定要删除账号',
     close: '关闭',
     save: '保存更改',
     selectGeneralRole: '1. 选择通用权限',
@@ -78,7 +84,7 @@ export const ACCESS_CONTROL_LABELS = {
 
 export const REGISTER_USER_LABELS = {
   vi: {
-    title: 'Đăng Ký Tài Khoản Mới',
+    title: 'ĐĂNG KÝ TÀI KHOẢN MỚI',
     subtitle: 'Tạo tài khoản người dùng và gán quyền chung (USER, ADMIN, SUPER ADMIN)',
     cardId: 'Card ID',
     username: 'Tên đăng nhập (Username)',
@@ -92,7 +98,7 @@ export const REGISTER_USER_LABELS = {
     error: 'Không thể tạo tài khoản. Vui lòng kiểm tra lại thông tin.',
   },
   en: {
-    title: 'Register New Account',
+    title: 'REGISTER NEW ACCOUNTS',
     subtitle: 'Create a user account and assign a general role (USER, ADMIN, SUPER ADMIN)',
     cardId: 'Card ID',
     username: 'Username',

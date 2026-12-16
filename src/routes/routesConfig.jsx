@@ -67,12 +67,14 @@ export const protectedRoutes = [
   {
     path: '/access-control',
     element: <AccessControlPage />,
-    requiredRoles: ['ADMIN', 'SUPER_ADMIN'],
+    requiredRoles: ['SUPER_ADMIN'],
+    requiredPermissions: ['ACCESS_CONTROL:VIEW'],
   },
   {
     path: '/register-user',
     element: <RegisterUserPage />,
     requiredRoles: ['SUPER_ADMIN'],
+    requiredPermissions: ['USER:CREATE'],
   },
 
   // Nhóm CONFIG routes
@@ -158,6 +160,7 @@ export const protectedRoutes = [
   {
     path: '/api/request-log',
     element: <ApiRequestHistoryPage />,
+    requiredPermissions: ['API_LOG:VIEW'],
   },
   {
     path: '/api/request-history',

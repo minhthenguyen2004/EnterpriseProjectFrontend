@@ -1,5 +1,6 @@
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { CenterNotificationHost } from './components/common/CenterNotification';
 import ThemeProvider from './context/ThemeProvider';
 import SidebarProvider from './context/SidebarProvider';
 import Header from './components/layout/Header';
@@ -30,6 +31,7 @@ function App() {
       <SidebarProvider>
         <BrowserRouter>
           <Toaster position="top-center" reverseOrder={false} />
+          <CenterNotificationHost />
           <AppContent />
         </BrowserRouter>
       </SidebarProvider>

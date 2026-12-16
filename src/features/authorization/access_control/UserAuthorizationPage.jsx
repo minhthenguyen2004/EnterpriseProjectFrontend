@@ -42,17 +42,47 @@ function UserAuthorizationPage({assignUser, setAssignUser, text, isFoxconn, GENE
                 {visiblePermissions.length === 0 ? (
                 <p className="text-xs text-slate-500">{text.noPermissions}</p>
                 ) : (
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 border border-slate-200 dark:border-zinc-700 rounded-lg p-3">
-                    {visiblePermissions.map((p) => (
-                    <label key={p.id} className="flex items-center gap-2 text-xs cursor-pointer">
-                        <input
-                        type="checkbox"
-                        checked={selectedPerms.includes(p.code)}
-                        onChange={() => togglePerm(p.code)}
-                        />
-                        <span>{p.code}</span>
-                    </label>
-                    ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 border border-slate-200 dark:border-zinc-700 rounded-xl p-3">
+                    {visiblePermissions.map((p) => {
+                      const enabled = selectedPerms.includes(p.code);
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => togglePerm(p.code)}
+                          className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
+                            enabled
+                              ? isFoxconn
+                                ? 'border-blue-300 bg-blue-50/60 text-slate-800'
+                                : 'border-[#76B900]/50 bg-[#76B900]/10 text-zinc-100'
+                              : isFoxconn
+                                ? 'border-slate-200 bg-slate-50/50 text-slate-500'
+                                : 'border-zinc-800 bg-zinc-900/50 text-zinc-400'
+                          }`}
+                        >
+                          <span className="text-xs font-medium leading-snug">
+                            {p.description || p.code}
+                          </span>
+                          <span
+                            className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
+                              enabled
+                                ? isFoxconn
+                                  ? 'bg-blue-600'
+                                  : 'bg-[#76B900]'
+                                : isFoxconn
+                                  ? 'bg-slate-300'
+                                  : 'bg-zinc-700'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                                enabled ? 'translate-x-4.5' : 'translate-x-1'
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
                 </div>
                 )}
             </div>

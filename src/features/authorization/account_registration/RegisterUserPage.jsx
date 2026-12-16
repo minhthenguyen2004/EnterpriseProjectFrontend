@@ -31,17 +31,6 @@ export default function RegisterUserPage() {
               : 'bg-zinc-950 text-zinc-100 border-zinc-800'
           }`}
         >
-          {feedback && (
-            <div
-              className={`mb-4 text-sm px-3 py-2 rounded border ${
-                feedback.type === 'success'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800'
-                  : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
-              }`}
-            >
-              {feedback.text}
-            </div>
-          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

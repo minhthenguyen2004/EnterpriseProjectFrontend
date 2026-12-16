@@ -4,7 +4,7 @@ export function usePermission() {
   const roles = useSelector((state) => state.auth?.roles || []);
   const permissions = useSelector((state) => state.auth?.permissions || []);
 
-  const isAdmin = roles.some((r) => r === 'SUPER_ADMIN' || r === 'ROLE_SUPER_ADMIN');
+  const isAdmin = false;
 
   const hasRole = (roleName) => roles.includes(roleName) || roles.includes(`ROLE_${roleName}`);
 

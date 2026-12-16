@@ -17,21 +17,18 @@ export default function ProtectedRoute({ redirectPath = '/login', requiredPermis
     return <Navigate to={redirectPath} state={{ from: location }} replace />;
   }
 
-  const isSuperAdmin = roles.some((r) => r === 'SUPER_ADMIN' || r === 'ROLE_SUPER_ADMIN');
-  if (!isSuperAdmin) {
-    if (requiredRoles.length > 0) {
-      const hasRoleAccess = requiredRoles.some(
-        (r) => roles.includes(r) || roles.includes(`ROLE_${r}`)
-      );
-      if (!hasRoleAccess) {
-        return <Navigate to="/403" replace />;
-      }
+  if (requiredRoles.length > 0) {
+    const hasRoleAccess = requiredRoles.some(
+      (r) => roles.includes(r) || roles.includes(`ROLE_${r}`)
+    );
+    if (!hasRoleAccess) {
+      return <Navigate to="/403" replace />;
     }
-    if (requiredPermissions.length > 0) {
-      const hasPermAccess = requiredPermissions.some((p) => permissions.includes(p));
-      if (!hasPermAccess) {
-        return <Navigate to="/403" replace />;
-      }
+  }
+  if (requiredPermissions.length > 0) {
+    const hasPermAccess = requiredPermissions.some((p) => permissions.includes(p));
+    if (!hasPermAccess) {
+      return <Navigate to="/403" replace />;
     }
   }
 

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import useTheme from '../../../hooks/useTheme';
 import { usePermission } from '../../../hooks/usePermission';
 import PageHeaderBar from '../../../components/common/PageHeaderBar';
+import Pagination from '../../../components/common/Pagination';
 import { ACCESS_CONTROL_LABELS, GENERAL_ROLES } from '../constants/authorizationLabels';
 import { useAccessControl } from './hooks/useAccessControl';
 import UserListPage from './UserListPage';
@@ -15,7 +16,7 @@ export default function AccessControlPage() {
   const { i18n } = useTranslation();
   const { brand } = useTheme();
   const { hasRole } = usePermission();
-  const isSuperAdmin = hasRole('SUPER_ADMIN');
+  //const isSuperAdmin = hasRole('SUPER_ADMIN');
   const isFoxconn = brand === 'foxconn';
   const lang = (i18n.language || 'vi').slice(0, 2);
   const text = ACCESS_CONTROL_LABELS[lang] || ACCESS_CONTROL_LABELS.vi;
@@ -28,6 +29,13 @@ export default function AccessControlPage() {
     roleFilter,
     setRoleFilter,
     filteredUsers,
+    paginatedUsers,
+    currentPage,
+    pageSize,
+    totalItems,
+    totalPages,
+    handlePageChange,
+    handlePageSizeChange,
     viewUser,
     setViewUser,
     editUser,
@@ -43,6 +51,7 @@ export default function AccessControlPage() {
     togglePerm,
     handleSaveEditUser,
     handleSaveAssign,
+    handleDeleteUser,
   } = useAccessControl(text);
 
   return (
@@ -54,18 +63,12 @@ export default function AccessControlPage() {
         isRefreshing={loading}
       />
 
-      {message && (
-        <div className="text-sm px-3 py-2 rounded bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
-          {message}
-        </div>
-      )}
-
       <div className="flex flex-wrap gap-3 items-center">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={text.searchPlaceholder}
-          className={`px-3 py-2 text-sm rounded-lg border min-w-[260px] ${
+          className={`px-3 py-2 text-sm rounded-lg border min-w-65 ${
             isFoxconn
               ? 'border-slate-300 bg-white text-slate-900'
               : 'border-zinc-700 bg-zinc-950 text-zinc-100'
@@ -92,12 +95,22 @@ export default function AccessControlPage() {
       {/* Bảng duy nhất hiển thị danh sách người dùng */}
       <UserListPage
         isFoxconn={isFoxconn}
-        filteredUsers={filteredUsers}
+        filteredUsers={paginatedUsers}
         formatRole={formatRole}
         text={text}
         setViewUser={setViewUser}
         setEditUser={setEditUser}
         openAssignModal={openAssignModal}
+        handleDeleteUser={handleDeleteUser}
+      />
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        pageSize={pageSize}
+        onPageChange={handlePageChange}
+        onPageSizeChange={handlePageSizeChange}
       />
 
       {/* Modal Xem chi tiết */}

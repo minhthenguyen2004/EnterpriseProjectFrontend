@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
+import { showCenterNotify } from '../../../components/common/CenterNotification';
 import useTheme from '../../../hooks/useTheme';
+import { usePermission } from '../../../hooks/usePermission';
 import useMachineConfigData from './hooks/useMachineConfigData';
 import MachineConfigHeaderBar from './components/header/MachineConfigHeaderBar';
 import MachineConfigToolbar from './components/toolbar/MachineConfigToolbar';
@@ -13,6 +15,7 @@ import MachineExcelImportModal from './components/modals/MachineExcelImportModal
 export default function MachineConfigPage() {
   const { t } = useTranslation('machine');
   const { brand } = useTheme();
+  const { hasPermission } = usePermission();
   const isFoxconn = brand === 'foxconn';
 
   const {
@@ -57,8 +60,8 @@ export default function MachineConfigPage() {
     setIsFormModalOpen,
     formModalMode,
     formInitialData,
-    handleOpenCreateModal,
-    handleOpenEditModal,
+    handleOpenCreateModal: rawOpenCreateModal,
+    handleOpenEditModal: rawOpenEditModal,
     handleCreateMachine,
     handleUpdateMachine,
 
@@ -70,7 +73,7 @@ export default function MachineConfigPage() {
     isDeleteModalOpen,
     setIsDeleteModalOpen,
     selectedDeleteMachine,
-    handleOpenDeleteModal,
+    handleOpenDeleteModal: rawOpenDeleteModal,
     handleDeleteMachine,
 
     isExcelModalOpen,
@@ -78,6 +81,30 @@ export default function MachineConfigPage() {
     handleBulkImport,
     handleExportCsv
   } = useMachineConfigData();
+
+  const handleOpenCreateModal = (...args) => {
+    if (!hasPermission('MACHINE_CONFIG:CREATE')) {
+      showCenterNotify({ type: 'fail', message: 'Bạn không có quyền thêm mới cấu hình máy' });
+      return;
+    }
+    rawOpenCreateModal(...args);
+  };
+
+  const handleOpenEditModal = (...args) => {
+    if (!hasPermission('MACHINE_CONFIG:UPDATE')) {
+      showCenterNotify({ type: 'fail', message: 'Bạn không có quyền chỉnh sửa cấu hình máy' });
+      return;
+    }
+    rawOpenEditModal(...args);
+  };
+
+  const handleOpenDeleteModal = (...args) => {
+    if (!hasPermission('MACHINE_CONFIG:DELETE')) {
+      showCenterNotify({ type: 'fail', message: 'Bạn không có quyền xóa cấu hình máy' });
+      return;
+    }
+    rawOpenDeleteModal(...args);
+  };
 
   return (
     <div

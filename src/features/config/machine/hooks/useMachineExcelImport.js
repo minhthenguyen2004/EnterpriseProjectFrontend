@@ -1,5 +1,10 @@
 import { useState, useRef, useCallback } from 'react';
-import toast from 'react-hot-toast';
+import { showCenterNotify } from '../../../../components/common/CenterNotification';
+
+const toast = {
+  success: (message) => showCenterNotify({ type: 'success', message }),
+  error: (message) => showCenterNotify({ type: 'fail', message }),
+};
 
 const SAMPLE_IMPORT_ROWS = [
   {

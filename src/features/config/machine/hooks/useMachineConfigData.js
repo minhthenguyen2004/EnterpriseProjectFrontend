@@ -1,5 +1,10 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import toast from 'react-hot-toast';
+import { showCenterNotify } from '../../../../components/common/CenterNotification';
+
+const toast = {
+  success: (message) => showCenterNotify({ type: 'success', message }),
+  error: (message) => showCenterNotify({ type: 'fail', message }),
+};
 import i18n from '../../../../locales/i18n';
 import {
   getMachineConfigs,

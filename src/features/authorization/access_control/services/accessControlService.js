@@ -5,6 +5,8 @@ export const accessControlService = {
   createUser: (payload) => api.post('/access-control/users', payload).then((res) => res.data),
   updateUserInfo: (userId, payload) =>
     api.put(`/access-control/users/${userId}`, payload).then((res) => res.data),
+  deleteUser: (userId) =>
+    api.delete(`/access-control/users/${userId}`).then((res) => res.data),
   updateUserRoles: (userId, roleIds) =>
     api.put(`/access-control/users/${userId}/roles`, roleIds).then((res) => res.data),
   updateUserPermissions: (userId, permissionCodes) =>

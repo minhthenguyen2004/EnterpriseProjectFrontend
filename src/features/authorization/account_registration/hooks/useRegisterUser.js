@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { showCenterNotify } from '../../../../components/common/CenterNotification';
 import { accessControlService } from '../../access_control/services/accessControlService';
 
 const INITIAL_FORM = {
@@ -24,9 +25,11 @@ export function useRegisterUser(text) {
     try {
       await accessControlService.createUser(form);
       setFeedback({ type: 'success', text: text.success });
+      showCenterNotify({ type: 'success', message: text.success });
       resetForm();
     } catch {
       setFeedback({ type: 'error', text: text.error });
+      showCenterNotify({ type: 'fail', message: text.error });
     } finally {
       setSubmitting(false);
     }
