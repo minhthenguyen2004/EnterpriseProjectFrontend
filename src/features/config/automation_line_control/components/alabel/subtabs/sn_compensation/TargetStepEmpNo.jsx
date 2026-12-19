@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 
-export default function TargetStepEmpNo({ currentTargetStep, handleTargetStepChange, operatorId, isFoxconn }) {
+export default function TargetStepEmpNo({ currentTargetStep, handleTargetStepChange, operatorId, isFoxconn, stepsList = [] }) {
     const { t } = useTranslation('autoline');
 
     return(
@@ -16,17 +16,38 @@ export default function TargetStepEmpNo({ currentTargetStep, handleTargetStepCha
               DESTINATION
             </span>
           </div>
-          <input
-            type="text"
-            value={currentTargetStep}
-            onChange={(e) => handleTargetStepChange?.(e.target.value)}
-            placeholder="030, 040, ST03-SMT-A..."
-            className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold transition-all ${
-              isFoxconn
-                ? 'bg-slate-50 border-slate-300 text-slate-800'
-                : 'bg-zinc-950/70 border-zinc-700 text-zinc-100'
-            }`}
-          />
+          {stepsList && stepsList.length > 0 ? (
+            <select
+              value={currentTargetStep}
+              onChange={(e) => handleTargetStepChange?.(e.target.value)}
+              className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer ${
+                isFoxconn
+                  ? 'bg-slate-50 border-slate-300 text-slate-800'
+                  : 'bg-zinc-950/70 border-zinc-700 text-zinc-100'
+              }`}
+            >
+              {currentTargetStep && !stepsList.some((s) => s.step === currentTargetStep) && (
+                <option value={currentTargetStep}>{`Step ${currentTargetStep}`}</option>
+              )}
+              {stepsList.map((s) => (
+                <option key={s.step} value={s.step}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              value={currentTargetStep}
+              onChange={(e) => handleTargetStepChange?.(e.target.value)}
+              placeholder="030, 040, ST03-SMT-A..."
+              className={`w-full px-3 py-2 rounded-xl border text-xs font-mono font-bold transition-all ${
+                isFoxconn
+                  ? 'bg-slate-50 border-slate-300 text-slate-800'
+                  : 'bg-zinc-950/70 border-zinc-700 text-zinc-100'
+              }`}
+            />
+          )}
         </div>
 
         {/* Cột 2: Mã nhân viên (Read-only / Disabled) */}

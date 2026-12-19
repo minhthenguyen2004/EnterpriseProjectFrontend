@@ -6,7 +6,13 @@ export default function SnDetailsTable({
   detailsList = [],
   isExecuting,
 }) {
-  const { t } = useTranslation('autoline');
+  const { t, i18n } = useTranslation('autoline');
+  const lang = (i18n.language || 'vi').slice(0, 2);
+  const cols = {
+    vi: ['ID', 'Thời gian', 'Dòng sản phẩm', 'Loại sản phẩm', 'Chuyền', 'Step', 'Trạm', 'Serial Number', 'Carrier Code', 'Sản lượng (P:G:F)', 'Trạng thái', 'Mã nhân viên', 'IP / Máy'],
+    en: ['ID', 'Time', 'Product Family', 'Product Type', 'Line', 'Step', 'Station', 'Serial Number', 'Carrier Code', 'Yield (P:G:F)', 'Status', 'Operator ID', 'IP / Machine'],
+    zh: ['ID', '时间', '产品系列', '产品类型', '产线', 'Step', '工位', '序列号', '载具码', '产量 (P:G:F)', '状态', '员工号', 'IP / 机台'],
+  }[lang] || ['ID', 'Thời gian', 'Dòng sản phẩm', 'Loại sản phẩm', 'Chuyền', 'Step', 'Trạm', 'Serial Number', 'Carrier Code', 'Sản lượng (P:G:F)', 'Trạng thái', 'Mã nhân viên', 'IP / Máy'];
   const [filterTerm, setFilterTerm] = useState('');
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -19,6 +25,8 @@ export default function SnDetailsTable({
   const filtered = detailsList.filter((d) => {
     const q = filterTerm.toLowerCase();
     return (
+      (d.serialNumber || '').toLowerCase().includes(q) ||
+      (d.carrierCode || '').toLowerCase().includes(q) ||
       (d.key || '').toLowerCase().includes(q) ||
       (d.value || '').toLowerCase().includes(q) ||
       (d.station || '').toLowerCase().includes(q) ||
@@ -30,7 +38,7 @@ export default function SnDetailsTable({
     <div className="space-y-2.5 pt-2">
       {/* Thanh công cụ lọc & bộ đếm */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative flex-1 min-w-50">
           <input
             type="text"
             value={filterTerm}
@@ -38,8 +46,8 @@ export default function SnDetailsTable({
             placeholder={t('control.alabel.logs.searchPlaceholder')}
             className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs font-medium transition-all ${
               isFoxconn
-                ? 'bg-slate-50 border-slate-300 focus:bg-white text-slate-800'
-                : 'bg-zinc-950/60 border-zinc-700 focus:border-[#76B900] text-zinc-100'
+                ? 'bg-slate-50 border-slate-300 text-slate-800'
+                : 'bg-zinc-950/60 border-zinc-700 text-zinc-100'
             }`}
           />
           <svg
@@ -77,18 +85,15 @@ export default function SnDetailsTable({
                   : 'bg-zinc-900 text-zinc-400 border-zinc-800'
               }`}
             >
-              <th className="py-2.5 px-3">{t('control.alabel.forms.colId')}</th>
-              <th className="py-2.5 px-3">{t('control.alabel.forms.colKey')}</th>
-              <th className="py-2.5 px-3">{t('control.alabel.forms.colValue')}</th>
-              <th className="py-2.5 px-3">{t('control.alabel.forms.colStation')}</th>
-              <th className="py-2.5 px-3">{t('control.alabel.forms.colUpdatedAt')}</th>
-              <th className="py-2.5 px-3 text-center">{t('control.alabel.forms.colStatus')}</th>
+              {cols.map((col) => (
+                <th key={col} className="py-2.5 px-3 whitespace-nowrap">{col}</th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-zinc-800/60 font-mono">
             {isExecuting ? (
               <tr>
-                <td colSpan={6} className="py-8 text-center text-slate-400 dark:text-zinc-500 font-sans text-xs">
+                <td colSpan={13} className="py-8 text-center text-slate-400 dark:text-zinc-500 font-sans text-xs">
                   <div className="flex items-center justify-center gap-2">
                     <svg className="w-4 h-4 animate-spin text-blue-600 dark:text-[#76B900]" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -100,7 +105,7 @@ export default function SnDetailsTable({
               </tr>
             ) : filtered.length === 0 ? (
               <tr>
-                <td colSpan={6} className="py-6 text-center text-slate-400 dark:text-zinc-500 font-sans text-xs">
+                <td colSpan={13} className="py-6 text-center text-slate-400 dark:text-zinc-500 font-sans text-xs">
                   {t('control.alabel.forms.noSnDetails')}
                 </td>
               </tr>
@@ -112,56 +117,33 @@ export default function SnDetailsTable({
                     isFoxconn ? 'hover:bg-slate-50' : 'hover:bg-zinc-800/40'
                   }`}
                 >
-                  <td className="py-2 px-3 text-slate-400 font-sans">{index + 1}</td>
-                  <td className="py-2 px-3 font-semibold text-blue-600 dark:text-[#76B900]">
-                    {item.key}
+                  <td className="py-2 px-3 text-slate-400 font-sans">{item.id || index + 1}</td>
+                  <td className="py-2 px-3 whitespace-nowrap text-[11px]">{item.updatedAt || '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.productName || '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.productType || '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.lineName || '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.step ?? '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap font-semibold text-blue-600 dark:text-[#76B900]">
+                    {item.station || '-'}
                   </td>
-                  <td className="py-2 px-3">
-                    <div className="flex items-center gap-1.5 group">
-                      <span className="truncate max-w-[200px]" title={item.value}>
-                        {item.value}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(item.key, item.value)}
-                        className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer ${
-                          copiedKey === item.key
-                            ? 'text-emerald-500 opacity-100'
-                            : 'text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200'
-                        }`}
-                        title={copiedKey === item.key ? t('control.alabel.logs.btnCopied') : t('control.alabel.logs.btnCopy')}
-                      >
-                        {copiedKey === item.key ? (
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                          </svg>
-                        ) : (
-                          <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                          </svg>
-                        )}
-                      </button>
-                    </div>
-                  </td>
-                  <td className="py-2 px-3 text-slate-600 dark:text-zinc-400">{item.station}</td>
-                  <td className="py-2 px-3 text-[10px] text-slate-400">
-                    {item.updatedAt || '2026-11-05 08:00:00'}
-                  </td>
-                  <td className="py-2 px-3 text-center">
+                  <td className="py-2 px-3 whitespace-nowrap">{item.serialNumber || item.value || '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.carrierCode || '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.yieldDisplay || '0:0:0'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap text-center">
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                        item.status === 'ACTIVE'
+                        item.status === 'PASS' || item.status === 'ACTIVE'
                           ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
-                          : item.status === 'COMPENSATED'
-                          ? 'bg-blue-500/10 text-blue-500 border-blue-500/20'
-                          : item.status === 'UPDATED'
-                          ? 'bg-cyan-500/10 text-cyan-500 border-cyan-500/20'
+                          : item.status === 'FAIL'
+                          ? 'bg-rose-500/10 text-rose-500 border-rose-500/20'
                           : 'bg-amber-500/10 text-amber-500 border-amber-500/20'
                       }`}
                     >
-                      {item.status || 'ACTIVE'}
+                      {item.status || '-'}
                     </span>
                   </td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.empNo || '-'}</td>
+                  <td className="py-2 px-3 whitespace-nowrap">{item.ipAddress || '-'}</td>
                 </tr>
               ))
             )}

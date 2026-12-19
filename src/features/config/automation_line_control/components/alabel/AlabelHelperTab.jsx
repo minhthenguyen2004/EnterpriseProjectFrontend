@@ -111,6 +111,8 @@ export default function AlabelHelperTab({ filters }) {
           errorLogsForm={errorLogsForm}
           setErrorLogsForm={setErrorLogsForm}
           errorLogsList={errorLogsList}
+          stepsList={processResult?.steps}
+          keypartsList={processResult?.keyparts}
         />
       </div>
 

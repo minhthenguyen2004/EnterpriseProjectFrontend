@@ -1,6 +1,14 @@
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
-import { ALABEL_SUB_TABS } from '../../constants/alabelConstants';
+const ALABEL_SUB_TABS = [
+  { id: 'undo_reset', label: 'Undo / Reset' },
+  { id: 'transfer', label: 'Transfer' },
+  { id: 'clear_undo', label: 'Clear Undo' },
+  { id: 'compensate', label: 'Compensate sn_detail' },
+  { id: 'change_keypart', label: 'Change Keypart' },
+  { id: 'sndetails', label: 'SNDetails' },
+  { id: 'error_logs', label: 'Error Logs' },
+];
 import UndoResetSubTab from './subtabs/undo_reset/UndoResetFunction';
 import TransferSubTab from './subtabs/transfer/TransferSubTab';
 import ClearUndoSubTab from './subtabs/clear_undo/ClearUndoSubTab';
@@ -32,6 +40,8 @@ export default function AlabelActionControl({
   errorLogsForm,
   setErrorLogsForm,
   errorLogsList,
+  stepsList,
+  keypartsList,
 }) {
   const { t } = useTranslation('autoline');
   const { brand } = useTheme();
@@ -106,6 +116,7 @@ export default function AlabelActionControl({
               setForm={setUndoResetForm}
               isExecuting={isExecutingAction === 'undo_reset'}
               onExecute={executeSubTabAction}
+              stepsList={stepsList}
             />
           )}
 
@@ -115,6 +126,7 @@ export default function AlabelActionControl({
               setForm={setTransferForm}
               isExecuting={isExecutingAction === 'transfer'}
               onExecute={executeSubTabAction}
+              stepsList={stepsList}
             />
           )}
 
@@ -127,12 +139,13 @@ export default function AlabelActionControl({
             />
           )}
 
-          {activeSubTab === 'compensate_detail' && (
+          {(activeSubTab === 'compensate_detail' || activeSubTab === 'compensate') && (
             <CompensateSnDetailSubTab
               form={compensateForm}
               setForm={setCompensateForm}
               isExecuting={isExecutingAction === 'compensate_detail'}
               onExecute={executeSubTabAction}
+              stepsList={stepsList}
             />
           )}
 
@@ -142,6 +155,7 @@ export default function AlabelActionControl({
               setForm={setChangeKeypartForm}
               isExecuting={isExecutingAction === 'change_keypart'}
               onExecute={executeSubTabAction}
+              keypartsList={keypartsList}
             />
           )}
 

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
-import { DB_ACTIVE_MODELS } from '../../constants/alabelConstants';
+const DB_ACTIVE_MODELS = [];
 import CriteriaBasedSearchInput from './CriteriaBasedSearchInput';
 import ProcedureResult from './ProcedureResult';
 import ProductTypeDropdownMenu from './ProductTypeDropdownMenu';

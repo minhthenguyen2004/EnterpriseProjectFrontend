@@ -168,6 +168,7 @@ export default function useAlabelHelperData() {
         modelCode: data?.modelCode || modelName,
         carrierId: data?.carrierId || '',
         carrierStatus: data?.carrierStatus || 'UNKNOWN',
+        lineName: data?.lineName || '-',
         currentStation: data?.currentStation || '-',
         currentStationName: data?.currentStationName || '-',
         routerStep: data?.routerStep || '-',
@@ -176,6 +177,8 @@ export default function useAlabelHelperData() {
         keypartsCount: data?.keypartsCount || { bound: 0, total: 0 },
         lastUpdated: data?.lastUpdated || new Date().toLocaleTimeString('vi-VN', { hour12: false }),
         routeHistory: data?.routeHistory || [],
+        steps: data?.steps || [],
+        keyparts: data?.keyparts || [],
       };
 
       setProcessResult(newProcessResult);
@@ -183,8 +186,21 @@ export default function useAlabelHelperData() {
 
       // Đồng bộ vào form các sub-tab
       const resolvedModel = newProcessResult.modelCode || modelName;
-      setUndoResetForm((prev) => ({ ...prev, sn: searchQuery.trim() }));
-      setTransferForm((prev) => ({ ...prev, sn: searchQuery.trim() }));
+      setUndoResetForm((prev) => ({
+        ...prev,
+        targetType: searchType === 'carrier' ? 'carrier' : 'sn',
+        targetCode: searchQuery.trim(),
+        sn: searchQuery.trim(),
+        model: resolvedModel,
+        targetStep: data?.steps?.length > 0 ? data.steps[0].step : prev.targetStep,
+      }));
+      setTransferForm((prev) => ({
+        ...prev,
+        sn: newProcessResult.identifier || searchQuery.trim(),
+        oldCarrier: newProcessResult.carrierId || prev.oldCarrier,
+        model: resolvedModel,
+        targetStep: data?.steps?.length > 0 ? data.steps[0].step : prev.targetStep,
+      }));
       setClearUndoForm((prev) => ({
         ...prev,
         targetType: searchType === 'carrier' ? 'carrier' : 'sn',
@@ -193,17 +209,22 @@ export default function useAlabelHelperData() {
       }));
       setCompensateForm((prev) => ({
         ...prev,
-        sn: searchQuery.trim(),
+        sn: newProcessResult.identifier || searchQuery.trim(),
         carrierCode: searchType === 'carrier' ? searchQuery.trim() : newProcessResult.carrierId || prev.carrierCode,
         model: resolvedModel,
-        targetStep: newProcessResult.routerStep || prev.targetStep,
+        line: newProcessResult.lineName && newProcessResult.lineName !== '-' ? newProcessResult.lineName : prev.line,
+        targetStep: (newProcessResult.routerStep && newProcessResult.routerStep !== '-')
+          ? newProcessResult.routerStep
+          : (data?.steps?.[0]?.step || prev.targetStep),
       }));
       setChangeKeypartForm((prev) => ({
         ...prev,
         targetType: searchType === 'carrier' ? 'carrier' : 'sn',
         targetCode: searchQuery.trim(),
-        sn: searchQuery.trim(),
+        sn: newProcessResult.identifier || searchQuery.trim(),
         model: resolvedModel,
+        selectedKeypart: data?.keyparts?.[0]?.id || prev.selectedKeypart,
+        keyCategory: data?.keyparts?.[0]?.id || prev.keyCategory,
       }));
       setSnDetailsForm((prev) => ({
         ...prev,

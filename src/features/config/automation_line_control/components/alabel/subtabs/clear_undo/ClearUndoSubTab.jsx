@@ -36,7 +36,7 @@ export default function ClearUndoSubTab({
 
   // Tự động truy xuất mã nhân viên từ tài khoản đăng nhập hiện tại
   const auth = useSelector((state) => state.auth);
-  const operatorId = auth?.cardId || auth?.username || 'NV-2026-08819';
+  const operatorId = auth?.cardId || auth?.username || '';
 
   // State theo dõi xem kỹ thuật viên có chủ động chọn Model thủ công hay không
   const [isManualModel, setIsManualModel] = useState(false);
@@ -63,7 +63,7 @@ export default function ClearUndoSubTab({
 
   const currentTargetType = form.targetType || 'sn';
   const currentTargetCode = form.targetCode || form.targetId || '';
-  const currentModel = form.model || DB_ACTIVE_MODELS[0].id;
+  const currentModel = form.model || '';
   const currentClearStep = form.clearStep || '';
 
   // Handler: Đổi loại đối tượng (SN vs Carrier)
@@ -73,11 +73,7 @@ export default function ClearUndoSubTab({
 
   // Handler: Thay đổi mã đối tượng
   const handleTargetCodeChange = (value) => {
-    const updatedForm = { ...form, targetCode: value, targetId: value };
-    if (!isManualModel && value) {
-      updatedForm.model = autoDecodeModel(value);
-    }
-    setForm(updatedForm);
+    setForm((prev) => ({ ...prev, targetCode: value, targetId: value }));
   };
 
   // Handler: Chọn dòng sản phẩm thủ công
@@ -98,7 +94,7 @@ export default function ClearUndoSubTab({
       targetType: 'sn',
       targetCode: '',
       targetId: '',
-      model: DB_ACTIVE_MODELS[0].id,
+      model: '',
       operatorId,
       clearStep: '',
     });

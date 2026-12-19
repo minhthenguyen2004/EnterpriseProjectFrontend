@@ -19,6 +19,11 @@ export default function ProductTypeEmployeeCodeInputs({isFoxconn, selectedModel,
                     : 'bg-zinc-950 border-zinc-700 text-zinc-100'
                 }`}
                 >
+                {selectedModel && !DB_ACTIVE_MODELS.some((m) => m.id === selectedModel) && (
+                    <option value={selectedModel} className={isFoxconn ? "bg-white text-slate-800" : "bg-zinc-900 text-zinc-100"}>
+                    {selectedModel}
+                    </option>
+                )}
                 {DB_ACTIVE_MODELS.map((m) => (
                     <option key={m.id} value={m.id} className={isFoxconn ? "bg-white text-slate-800" : "bg-zinc-900 text-zinc-100"}>
                     {m.name}

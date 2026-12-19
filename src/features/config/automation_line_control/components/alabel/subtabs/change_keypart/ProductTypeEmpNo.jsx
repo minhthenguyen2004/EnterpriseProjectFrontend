@@ -37,6 +37,14 @@ export default function ProductTypeEmpNo({
               : 'bg-zinc-950/70 border-zinc-700 text-zinc-100 focus:border-[#76B900]'
           }`}
         >
+          {currentModel && !DB_ACTIVE_MODELS.some((m) => m.id === currentModel) && (
+            <option
+              value={currentModel}
+              className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100"
+            >
+              {currentModel}
+            </option>
+          )}
           {DB_ACTIVE_MODELS.map((m) => (
             <option
               key={m.id}

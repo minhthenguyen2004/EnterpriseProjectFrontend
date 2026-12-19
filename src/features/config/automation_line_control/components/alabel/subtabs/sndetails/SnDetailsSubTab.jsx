@@ -31,7 +31,7 @@ export default function SnDetailsSubTab({
   // State dự phòng nếu form chưa được truyền từ cấp trên
   const [localForm, setLocalForm] = useState({
     targetType: 'sn',
-    targetCode: 'SN8839210492-NV',
+    targetCode: '',
     model: '',
     topLimit: 100,
   });

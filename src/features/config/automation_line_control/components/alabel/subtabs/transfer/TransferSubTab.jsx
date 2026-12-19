@@ -26,13 +26,14 @@ export default function TransferSubTab({
   setForm,
   isExecuting,
   onExecute,
+  stepsList,
 }) {
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
 
   // Tự động truy xuất mã nhân viên từ tài khoản đăng nhập hiện tại
   const auth = useSelector((state) => state.auth);
-  const operatorId = auth?.cardId || auth?.username || 'NV-2026-08819';
+  const operatorId = auth?.cardId || auth?.username || '';
 
   // State theo dõi xem người dùng có can thiệp chọn Model thủ công hay không
   const [isManualModel, setIsManualModel] = useState(false);
@@ -58,11 +59,7 @@ export default function TransferSubTab({
   };
 
   const handleSnChange = (value) => {
-    const updatedForm = { ...form, sn: value };
-    if (!isManualModel && value) {
-      updatedForm.model = autoDecodeModel(value);
-    }
-    setForm(updatedForm);
+    setForm((prev) => ({ ...prev, sn: value }));
   };
 
   const handleModelSelect = (value) => {
@@ -76,17 +73,17 @@ export default function TransferSubTab({
       sn: '',
       oldCarrier: '',
       newCarrier: '',
-      model: DB_ACTIVE_MODELS[0].id,
+      model: '',
       operatorId,
-      targetStep: '040',
+      targetStep: stepsList?.[0]?.step || '',
     });
   };
 
   const currentSn = form.sn || '';
   const currentOldCarrier = form.oldCarrier || '';
   const currentNewCarrier = form.newCarrier || '';
-  const currentModel = form.model || DB_ACTIVE_MODELS[0].id;
-  const currentTargetStep = form.targetStep || '040';
+  const currentModel = form.model || '';
+  const currentTargetStep = form.targetStep || stepsList?.[0]?.step || '';
 
   const isFormValid =
     currentSn.trim() !== '' &&
@@ -120,7 +117,7 @@ export default function TransferSubTab({
       <StepChoice
         isFoxconn={isFoxconn}
         currentTargetStep={currentTargetStep}
-        ROUTER_STEPS_LIST={ROUTER_STEPS_LIST}
+        ROUTER_STEPS_LIST={stepsList && stepsList.length > 0 ? stepsList : ROUTER_STEPS_LIST}
         setForm={setForm}
       />
 

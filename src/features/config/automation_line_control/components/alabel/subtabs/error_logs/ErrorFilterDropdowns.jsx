@@ -54,6 +54,11 @@ export default function ErrorFilterDropdowns({
             <option value="" className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 font-bold">
               {t('control.alabel.forms.allModels')}
             </option>
+            {model && !DB_ACTIVE_MODELS.some((m) => m.id === model) && (
+              <option value={model} className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100">
+                {model}
+              </option>
+            )}
             {DB_ACTIVE_MODELS.map((m) => (
               <option key={m.id} value={m.id} className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100">
                 {m.name}

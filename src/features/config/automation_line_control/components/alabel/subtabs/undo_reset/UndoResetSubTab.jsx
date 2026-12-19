@@ -3,7 +3,7 @@ import { ROUTER_STEPS_LIST } from "../../../../constants/alabelConstants";
 import Undo from "./tab/Undo";
 import Reset from "./tab/Reset";
 
-export default function UndoResetSubTab({isFoxconn, handleSubModeChange, subMode, handleResetForm, targetStep, isExecuting, onExecute, targetCode}) {
+export default function UndoResetSubTab({isFoxconn, handleSubModeChange, subMode, handleResetForm, targetStep, isExecuting, onExecute, targetCode, stepsList}) {
   const { t } = useTranslation('autoline');
 
   return (
@@ -52,7 +52,7 @@ export default function UndoResetSubTab({isFoxconn, handleSubModeChange, subMode
             isFoxconn={isFoxconn}
             targetCode={targetCode}
             targetStep={targetStep}
-            ROUTER_STEPS_LIST={ROUTER_STEPS_LIST}
+            ROUTER_STEPS_LIST={stepsList && stepsList.length > 0 ? stepsList : ROUTER_STEPS_LIST}
             handleResetForm={handleResetForm}
             isExecuting={isExecuting}
             onExecute={onExecute}

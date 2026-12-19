@@ -32,13 +32,14 @@ export default function CompensateSnDetailSubTab({
   setForm,
   isExecuting,
   onExecute,
+  stepsList = [],
 }) {
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
 
   // Tự động truy xuất mã nhân viên từ tài khoản đăng nhập hiện tại
   const auth = useSelector((state) => state.auth);
-  const operatorId = auth?.cardId || auth?.username || 'NV-2026-08819';
+  const operatorId = auth?.cardId || auth?.username || '';
 
   // State theo dõi xem kỹ thuật viên có chủ động chọn Model thủ công hay không
   const [isManualModel, setIsManualModel] = useState(false);
@@ -65,26 +66,18 @@ export default function CompensateSnDetailSubTab({
 
   const currentSn = form.sn || '';
   const currentCarrierCode = form.carrierCode || '';
-  const currentModel = form.model || DB_ACTIVE_MODELS[0].id;
-  const currentLine = form.line || 'LINE-01-SMT';
-  const currentTargetStep = form.targetStep || '030';
+  const currentModel = form.model || '';
+  const currentLine = form.line || '';
+  const currentTargetStep = form.targetStep || '';
 
   // Handler: Thay đổi Serial Number
   const handleSnChange = (value) => {
-    const updatedForm = { ...form, sn: value };
-    if (!isManualModel && value) {
-      updatedForm.model = autoDecodeModel(value);
-    }
-    setForm(updatedForm);
+    setForm((prev) => ({ ...prev, sn: value }));
   };
 
   // Handler: Thay đổi Carrier Code
   const handleCarrierCodeChange = (value) => {
-    const updatedForm = { ...form, carrierCode: value };
-    if (!isManualModel && !form.sn && value) {
-      updatedForm.model = autoDecodeModel(value);
-    }
-    setForm(updatedForm);
+    setForm((prev) => ({ ...prev, carrierCode: value }));
   };
 
   // Handler: Chọn dòng sản phẩm thủ công
@@ -109,9 +102,9 @@ export default function CompensateSnDetailSubTab({
     setForm({
       sn: '',
       carrierCode: '',
-      model: DB_ACTIVE_MODELS[0].id,
-      line: 'LINE-01-SMT',
-      targetStep: '030',
+      model: '',
+      line: '',
+      targetStep: '',
       operatorId,
     });
   };
@@ -151,6 +144,7 @@ export default function CompensateSnDetailSubTab({
         currentTargetStep={currentTargetStep}
         handleTargetStepChange={handleTargetStepChange}
         operatorId={operatorId}
+        stepsList={stepsList}
       />
 
       {/* 4. KHUNG THÔNG BÁO LƯU Ý KỸ THUẬT */}

@@ -22,13 +22,14 @@ export default function UndoResetFunction({
   setForm,
   isExecuting,
   onExecute,
+  stepsList,
 }) {
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
 
   // Tự động truy xuất mã nhân viên từ tài khoản đăng nhập hiện tại
   const auth = useSelector((state) => state.auth);
-  const operatorId = auth?.cardId || auth?.username || 'NV-2026-08819';
+  const operatorId = auth?.cardId || auth?.username || '';
 
   // Đảm bảo operatorId được đồng bộ vào form state
   useEffect(() => {
@@ -39,16 +40,16 @@ export default function UndoResetFunction({
 
   const targetType = form.targetType || 'sn';
   const subMode = form.subMode || 'undo';
-  const targetStep = form.targetStep || '020';
+  const targetStep = form.targetStep || stepsList?.[0]?.step || '';
   const targetCode = form.targetCode !== undefined ? form.targetCode : (form.sn || '');
-  const selectedModel = form.model || DB_ACTIVE_MODELS[0].id;
+  const selectedModel = form.model || '';
 
   const handleTargetTypeChange = (type) => {
     setForm((prev) => ({
       ...prev,
       targetType: type,
-      targetCode: type === 'carrier' ? 'CARRIER-RFID-8819' : 'SN8839210492-NV',
-      sn: type === 'carrier' ? 'CARRIER-RFID-8819' : 'SN8839210492-NV',
+      targetCode: '',
+      sn: '',
     }));
   };
 
@@ -64,11 +65,11 @@ export default function UndoResetFunction({
       targetType: 'sn',
       targetCode: '',
       sn: '',
-      model: DB_ACTIVE_MODELS[0].id,
+      model: '',
       operatorId,
       subMode: 'undo',
-      targetStep: '020',
-      station: 'ST03-SMT-A',
+      targetStep: stepsList?.[0]?.step || '',
+      station: '',
     });
   };
 
@@ -94,6 +95,7 @@ export default function UndoResetFunction({
       {/* DÒNG 3: 2 TAB NGHIỆP VỤ (Hoàn tác vs Reset chu kỳ) */}
       <UndoResetSubTab
         targetStep={targetStep}
+        stepsList={stepsList}
         handleResetForm={handleResetForm}
         isFoxconn={isFoxconn}
         isExecuting={isExecuting}

@@ -30,6 +30,11 @@ export default function ProductTypeEmpCode({isFoxconn, currentModel, handleModel
                         : 'bg-zinc-950 border-zinc-700 text-zinc-100'
                     }`}
                   >
+                    {currentModel && !DB_ACTIVE_MODELS.some((m) => m.id === currentModel) && (
+                      <option value={currentModel}>
+                        {currentModel}
+                      </option>
+                    )}
                     {DB_ACTIVE_MODELS.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.name}

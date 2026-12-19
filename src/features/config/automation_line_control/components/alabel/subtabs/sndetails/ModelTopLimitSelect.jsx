@@ -42,6 +42,14 @@ export default function ModelTopLimitSelect({
           <option value="" className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100 font-bold">
             {t('control.alabel.forms.allModels')}
           </option>
+          {currentModel && !DB_ACTIVE_MODELS.some((m) => m.id === currentModel) && (
+            <option
+              value={currentModel}
+              className="bg-white dark:bg-zinc-900 text-slate-800 dark:text-zinc-100"
+            >
+              {currentModel}
+            </option>
+          )}
           {DB_ACTIVE_MODELS.map((m) => (
             <option
               key={m.id}

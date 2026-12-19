@@ -30,6 +30,11 @@ export default function ProductTypeLineInput({isManualModel, currentModel, isFox
                     : 'bg-zinc-950/70 border-zinc-700 text-zinc-100'
                 }`}
                 >
+                {currentModel && !DB_ACTIVE_MODELS.some((m) => m.id === currentModel) && (
+                    <option value={currentModel} className={isFoxconn ? "bg-white text-slate-800" : "bg-zinc-900 text-zinc-100"}>
+                    {currentModel}
+                    </option>
+                )}
                 {DB_ACTIVE_MODELS.map((m) => (
                     <option key={m.id} value={m.id} className={isFoxconn ? "bg-white text-slate-800" : "bg-zinc-900 text-zinc-100"}>
                     {m.name}

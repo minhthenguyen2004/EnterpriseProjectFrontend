@@ -27,17 +27,18 @@ import ImplementingButton from './ImplementingButton';
  * @param {Function} props.onExecute - Handler gửi lệnh thực thi ('change_keypart')
  */
 export default function ChangeKeypartSubTab({
-  form,
+  form = {},
   setForm,
   isExecuting,
   onExecute,
+  keypartsList = [],
 }) {
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
 
   // Tự động truy xuất mã nhân viên từ tài khoản đăng nhập hiện tại
   const auth = useSelector((state) => state.auth);
-  const operatorId = auth?.cardId || auth?.username || 'NV-2026-08819';
+  const operatorId = auth?.cardId || auth?.username || '';
 
   // State theo dõi xem kỹ thuật viên có chủ động chọn Model thủ công hay không
   const [isManualModel, setIsManualModel] = useState(false);
@@ -64,8 +65,8 @@ export default function ChangeKeypartSubTab({
 
   const currentTargetType = form.targetType || 'sn';
   const currentTargetCode = form.targetCode || form.sn || '';
-  const currentModel = form.model || DB_ACTIVE_MODELS[0].id;
-  const currentKeypart = form.selectedKeypart || form.keyCategory || KEYPART_CATEGORIES[0].id;
+  const currentModel = form.model || '';
+  const currentKeypart = form.selectedKeypart || form.keyCategory || KEYPART_CATEGORIES[0]?.id || '';
   const currentNewValue = form.newKeypartValue || form.newBarcode || '';
 
   // Handler: Đổi loại đối tượng (SN vs Carrier)
@@ -75,15 +76,11 @@ export default function ChangeKeypartSubTab({
 
   // Handler: Thay đổi mã đối tượng
   const handleTargetCodeChange = (value) => {
-    const updatedForm = {
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       targetCode: value,
       sn: value,
-    };
-    if (!isManualModel && value) {
-      updatedForm.model = autoDecodeModel(value);
-    }
-    setForm(updatedForm);
+    }));
   };
 
   // Handler: Chọn dòng sản phẩm thủ công
@@ -117,10 +114,10 @@ export default function ChangeKeypartSubTab({
       targetType: 'sn',
       targetCode: '',
       sn: '',
-      model: DB_ACTIVE_MODELS[0].id,
+      model: '',
       operatorId,
-      selectedKeypart: KEYPART_CATEGORIES[0].id,
-      keyCategory: KEYPART_CATEGORIES[0].id,
+      selectedKeypart: KEYPART_CATEGORIES[0]?.id || '',
+      keyCategory: KEYPART_CATEGORIES[0]?.id || '',
       newKeypartValue: '',
       newBarcode: '',
     });
@@ -158,7 +155,7 @@ export default function ChangeKeypartSubTab({
         isFoxconn={isFoxconn}
         selectedKeypart={currentKeypart}
         handleKeypartSelect={handleKeypartSelect}
-        KEYPART_CATEGORIES={KEYPART_CATEGORIES}
+        KEYPART_CATEGORIES={keypartsList && keypartsList.length > 0 ? keypartsList : KEYPART_CATEGORIES}
         newKeypartValue={currentNewValue}
         handleNewValueChange={handleNewValueChange}
       />
