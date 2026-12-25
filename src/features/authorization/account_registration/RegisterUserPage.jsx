@@ -21,7 +21,14 @@ export default function RegisterUserPage() {
 
   return (
     <div className="p-6 space-y-4">
-      <PageHeaderBar title={text.title} subtitle={text.subtitle} />
+      <PageHeaderBar
+        breadcrumbs={[
+          { label: { vi: 'HỆ THỐNG', en: 'SYSTEM', zh: '系统管理' } },
+          { label: { vi: 'ĐĂNG KÝ TÀI KHOẢN', en: 'REGISTER ACCOUNT', zh: '注册账号' }, isCurrent: true },
+        ]}
+        title={text.title}
+        subtitle={text.subtitle}
+      />
 
       <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center">
         <div

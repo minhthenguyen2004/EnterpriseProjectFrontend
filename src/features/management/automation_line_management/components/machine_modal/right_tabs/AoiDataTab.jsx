@@ -14,6 +14,8 @@ export default function AoiDataTab({
     filterMode,
     selectedStepFilter,
     setSelectedStepFilter,
+    resultFilter,
+    setResultFilter,
     downloadSuccess,
     downloadSingleSuccess,
     uniqueSteps,
@@ -88,6 +90,40 @@ export default function AoiDataTab({
           >
             <span>{t('management.machineModal.aoiTab.viewAll', { count: aoiData.length })}</span>
           </button>
+
+          {/* Bộ lọc theo Result (ALL / PASS / FAIL) */}
+          <div
+            className={`inline-flex items-center p-0.5 rounded-xl border text-xs font-bold ${
+              isFoxconn ? 'bg-slate-100 border-slate-300' : 'bg-zinc-900 border-zinc-700'
+            }`}
+          >
+            {[
+              { id: 'ALL', label: 'ALL' },
+              { id: 'PASS', label: 'PASS' },
+              { id: 'FAIL', label: 'FAIL' },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setResultFilter(opt.id)}
+                className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                  resultFilter === opt.id
+                    ? opt.id === 'PASS'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : opt.id === 'FAIL'
+                        ? 'bg-rose-600 text-white shadow-xs'
+                        : isFoxconn
+                          ? 'bg-blue-600 text-white shadow-xs'
+                          : 'bg-[#76B900] text-black font-black shadow-xs'
+                    : isFoxconn
+                      ? 'text-slate-600 hover:text-slate-900'
+                      : 'text-zinc-400 hover:text-zinc-100'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">

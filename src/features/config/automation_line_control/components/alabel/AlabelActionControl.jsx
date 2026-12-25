@@ -136,6 +136,7 @@ export default function AlabelActionControl({
               setForm={setClearUndoForm}
               isExecuting={isExecutingAction === 'clear_undo'}
               onExecute={executeSubTabAction}
+              stepsList={stepsList}
             />
           )}
 

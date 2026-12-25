@@ -29,7 +29,6 @@ export const authenticateSignInUser = (sendData, toast, reset, navigate, setLoad
         localStorage.setItem("auth", JSON.stringify(data));
         setLoader(false);
         reset();
-        showCenterNotify({ type: "success", message: "Login successful" });
         navigate("/");
 
     } catch (error) {
@@ -48,7 +47,6 @@ export const logoutUser = (toast, navigate) => async (dispatch) => {
             type: "LOGOUT",
         });
 
-        showCenterNotify({ type: "success", message: "Logout successful" });
         navigate('/login');
 
         localStorage.removeItem("auth");

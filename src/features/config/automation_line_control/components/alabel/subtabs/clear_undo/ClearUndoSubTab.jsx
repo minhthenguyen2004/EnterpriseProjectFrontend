@@ -30,6 +30,7 @@ export default function ClearUndoSubTab({
   setForm,
   isExecuting,
   onExecute,
+  stepsList = [],
 }) {
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
@@ -127,7 +128,7 @@ export default function ClearUndoSubTab({
       <UndoReworkDropdownMenu
         isFoxconn={isFoxconn}
         currentClearStep={currentClearStep}
-        ROUTER_STEPS_LIST={ROUTER_STEPS_LIST}
+        ROUTER_STEPS_LIST={stepsList && stepsList.length > 0 ? stepsList : ROUTER_STEPS_LIST}
         handleClearStepChange={handleClearStepChange}
       />
 

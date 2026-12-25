@@ -3,6 +3,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 export default function useAoiDataTab({ aoiData = [], onSelectAoiItem }) {
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'step'
   const [selectedStepFilter, setSelectedStepFilter] = useState('');
+  const [resultFilter, setResultFilter] = useState('ALL'); // 'ALL' | 'PASS' | 'FAIL'
   const [downloadSuccess, setDownloadSuccess] = useState(false);
   const [downloadSingleSuccess, setDownloadSingleSuccess] = useState(false);
 
@@ -11,17 +12,27 @@ export default function useAoiDataTab({ aoiData = [], onSelectAoiItem }) {
   }, [aoiData]);
 
   const filteredData = useMemo(() => {
+    let list = aoiData;
     if (filterMode === 'step' && selectedStepFilter) {
-      return aoiData.filter((d) => d.step === selectedStepFilter);
+      list = list.filter((d) => d.step === selectedStepFilter);
     }
-    return aoiData;
-  }, [aoiData, filterMode, selectedStepFilter]);
+    if (resultFilter === 'PASS') {
+      list = list.filter((d) => String(d.result || '').toUpperCase() === 'PASS');
+    } else if (resultFilter === 'FAIL') {
+      list = list.filter((d) => {
+        const res = String(d.result || '').toUpperCase();
+        return res === 'FAIL' || res === 'NG';
+      });
+    }
+    return list;
+  }, [aoiData, filterMode, selectedStepFilter, resultFilter]);
 
   const [selectedItem, setSelectedItem] = useState(() => aoiData[0] || null);
 
   useEffect(() => {
     setFilterMode('all');
     setSelectedStepFilter('');
+    setResultFilter('ALL');
   }, [aoiData]);
 
   useEffect(() => {
@@ -75,6 +86,8 @@ export default function useAoiDataTab({ aoiData = [], onSelectAoiItem }) {
     filterMode,
     selectedStepFilter,
     setSelectedStepFilter,
+    resultFilter,
+    setResultFilter,
     downloadSuccess,
     downloadSingleSuccess,
     uniqueSteps,

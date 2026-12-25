@@ -57,6 +57,10 @@ export default function AccessControlPage() {
   return (
     <div className="p-6 space-y-4">
       <PageHeaderBar
+        breadcrumbs={[
+          { label: { vi: 'HỆ THỐNG', en: 'SYSTEM', zh: '系统管理' } },
+          { label: { vi: 'PHÂN QUYỀN HỆ THỐNG', en: 'ACCESS CONTROL', zh: '权限管理' }, isCurrent: true },
+        ]}
         title={text.title}
         subtitle={text.subtitle}
         onRefresh={loadData}

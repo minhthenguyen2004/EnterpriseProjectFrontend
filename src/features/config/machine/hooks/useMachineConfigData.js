@@ -78,7 +78,7 @@ export default function useMachineConfigData() {
   const [actionFilter, setActionFilter] = useState('all');
 
   // Sorting state
-  const [sortConfig, setSortConfig] = useState({ field: 'id', direction: 'asc' });
+  const [sortConfig, setSortConfig] = useState({ field: 'step', direction: 'desc' });
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -124,7 +124,7 @@ export default function useMachineConfigData() {
     setSearchQuery('');
     setColumnFilters({});
     setActionFilter('all');
-    setSortConfig({ field: 'id', direction: 'asc' });
+    setSortConfig({ field: 'step', direction: 'desc' });
     setCurrentPage(1);
     toast.success(i18n.t('machine:toast.resetSuccess'));
   }, []);
@@ -214,8 +214,14 @@ export default function useMachineConfigData() {
       if (aVal === undefined || aVal === null) aVal = '';
       if (bVal === undefined || bVal === null) bVal = '';
 
+      if (field === 'step') {
+        const numA = Number(aVal) || 0;
+        const numB = Number(bVal) || 0;
+        return direction === 'asc' ? numA - numB : numB - numA;
+      }
+
       if (typeof aVal === 'string') {
-        const comp = aVal.localeCompare(String(bVal));
+        const comp = aVal.localeCompare(String(bVal), undefined, { numeric: true });
         return direction === 'asc' ? comp : -comp;
       }
 

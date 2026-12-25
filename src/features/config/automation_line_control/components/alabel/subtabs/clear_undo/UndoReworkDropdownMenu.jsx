@@ -1,7 +1,23 @@
 import { useTranslation } from 'react-i18next';
 
 export default function UndoReworkDropdownMenu({ isFoxconn, currentClearStep, ROUTER_STEPS_LIST, handleClearStepChange }) {
-    const { t } = useTranslation('autoline');
+    const { t, i18n } = useTranslation('autoline');
+    const lang = (i18n.language || 'vi').slice(0, 2);
+
+    const formatStepLabel = (stepItem) => {
+        const rawStep = stepItem.step ?? '';
+        const stepNum = !Number.isNaN(Number(rawStep)) && rawStep !== '' ? String(Number(rawStep)) : rawStep;
+        const labelStr = stepItem.label || '';
+        const groupName = labelStr.includes(' - ') ? labelStr.split(' - ').slice(1).join(' - ') : labelStr;
+
+        if (lang === 'en') {
+            return `Step ${stepNum}: ${groupName} (Clear from Step 1 to Step ${stepNum})`;
+        }
+        if (lang === 'zh') {
+            return `Step ${stepNum}: ${groupName} (从 Step 1 清除到 Step ${stepNum})`;
+        }
+        return `Step ${stepNum}: ${groupName} (Giải từ Step 1 đến Step ${stepNum})`;
+    };
 
     return(
         <div className="space-y-1.5">
@@ -31,7 +47,7 @@ export default function UndoReworkDropdownMenu({ isFoxconn, currentClearStep, RO
                     value={stepItem.step}
                     className={isFoxconn ? "bg-white text-slate-800" : "bg-zinc-900 text-zinc-100"}
                 >
-                    {stepItem.label}
+                    {formatStepLabel(stepItem)}
                 </option>
                 ))}
             </select>

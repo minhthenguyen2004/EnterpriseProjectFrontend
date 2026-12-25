@@ -1,5 +1,52 @@
 import { useTranslation } from 'react-i18next';
 
+function formatJsonValue(val) {
+  if (val === undefined || val === null) return '""';
+  if (typeof val === 'string') return JSON.stringify(val);
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  return JSON.stringify(val);
+}
+
+function getValueColorClass(val) {
+  if (val === undefined || val === null || typeof val === 'string') return 'text-[#ce9178]';
+  if (typeof val === 'number') return 'text-[#b5cea8]';
+  if (typeof val === 'boolean') return 'text-[#569cd6]';
+  return 'text-[#d4d4d4]';
+}
+
+function JsonCodeBlock({ title, badgeColor, stateObj, allKeys, changedSet }) {
+  return (
+    <div className="rounded-xl border border-zinc-800 bg-[#1e1e1e] overflow-hidden shadow-inner">
+      <div className="px-4 py-2 bg-[#252526] border-b border-zinc-800 flex items-center justify-between">
+        <span className={`text-xs font-bold ${badgeColor}`}>{title}</span>
+        <span className="text-[10px] font-mono text-zinc-400">JSON</span>
+      </div>
+      <pre className="p-4 font-mono text-xs leading-relaxed overflow-x-auto max-h-96 text-[#d4d4d4]">
+        <div className="text-[#ffd700]">{'{'}</div>
+        {allKeys.map((key, idx) => {
+          const val = stateObj?.[key];
+          const isChanged = changedSet.has(key);
+          const comma = idx < allKeys.length - 1 ? ',' : '';
+          return (
+            <div
+              key={key}
+              className={`pl-4 rounded px-1 -mx-1 ${
+                isChanged ? 'bg-amber-400/15 font-extrabold' : ''
+              }`}
+            >
+              <span className="text-[#9cdcfe]">"{key}"</span>
+              <span className="text-[#d4d4d4]">: </span>
+              <span className={getValueColorClass(val)}>{formatJsonValue(val)}</span>
+              <span className="text-[#d4d4d4]">{comma}</span>
+            </div>
+          );
+        })}
+        <div className="text-[#ffd700]">{'}'}</div>
+      </pre>
+    </div>
+  );
+}
+
 /**
  * Modal đối chiếu chi tiết Trước vs Sau (Audit Log Diff Viewer Modal)
  * Hiển thị rõ ràng các trường dữ liệu thay đổi giữa 2 phiên bản: Before (Trước) vs After (Sau).
@@ -22,32 +69,14 @@ export default function AuditLogDiffModal({
   const allKeys = Array.from(
     new Set([...Object.keys(beforeObj || {}), ...Object.keys(afterObj || {})])
   );
-
-  const formatValue = (val) => {
-    if (val === undefined || val === null) {
-      return (
-        <span className={`italic ${isFoxconn ? 'text-slate-400' : 'text-zinc-500'}`}>
-          {t('modals.form.historyRestore.diffModal.nullVal')}
-        </span>
-      );
-    }
-    if (typeof val === 'object') {
-      return <pre className="font-mono text-[11px] whitespace-pre-wrap">{JSON.stringify(val, null, 2)}</pre>;
-    }
-    if (typeof val === 'boolean') {
-      return (
-        <span className={val ? 'text-emerald-500 font-bold' : 'text-rose-500 font-bold'}>
-          {val ? 'TRUE' : 'FALSE'}
-        </span>
-      );
-    }
-    return String(val);
-  };
+  const changedSet = new Set(
+    allKeys.filter((k) => JSON.stringify(beforeObj?.[k]) !== JSON.stringify(afterObj?.[k]))
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
       <div
-        className={`w-full max-w-2xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] transition-all ${
+        className={`w-full max-w-4xl rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[85vh] transition-all ${
           isFoxconn
             ? 'bg-white border-slate-200 text-slate-800'
             : 'bg-zinc-950 border-zinc-800 text-zinc-100 shadow-[0_0_50px_rgba(0,0,0,0.8)]'
@@ -129,70 +158,28 @@ export default function AuditLogDiffModal({
           <p className={`italic ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>{logItem.description}</p>
         </div>
 
-        {/* Diff content table: Before vs After */}
+        {/* Diff content JSON: Before vs After */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-5">
           {allKeys.length === 0 ? (
             <div className="py-8 text-center text-xs opacity-60">
               {t('modals.form.historyRestore.diffModal.noDiff')}
             </div>
           ) : (
-            <div className="border rounded-xl overflow-hidden border-inherit">
-              <div
-                className={`grid grid-cols-12 text-xs font-black uppercase tracking-wider py-2 px-3 border-b select-none ${
-                  isFoxconn
-                    ? 'bg-slate-100 text-slate-700 border-slate-200'
-                    : 'bg-zinc-900 text-zinc-300 border-zinc-800'
-                }`}
-              >
-                <div className="col-span-4">{t('modals.form.historyRestore.diffModal.colField')}</div>
-                <div className="col-span-4 text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                  <span>{t('modals.form.historyRestore.diffModal.colBefore')}</span>
-                </div>
-                <div className="col-span-4 text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <span>{t('modals.form.historyRestore.diffModal.colAfter')}</span>
-                </div>
-              </div>
-
-              <div
-                className={`divide-y text-xs font-mono ${
-                  isFoxconn ? 'divide-slate-200' : 'divide-zinc-800/80'
-                }`}
-              >
-                {allKeys.map((key) => {
-                  const bVal = beforeObj ? beforeObj[key] : undefined;
-                  const aVal = afterObj ? afterObj[key] : undefined;
-                  const isChanged = JSON.stringify(bVal) !== JSON.stringify(aVal);
-
-                  return (
-                    <div
-                      key={key}
-                      className={`grid grid-cols-12 py-2 px-3 items-center transition-colors ${
-                        isChanged
-                          ? isFoxconn
-                            ? 'bg-amber-50/50'
-                            : 'bg-amber-950/20'
-                          : ''
-                      }`}
-                    >
-                      <div className={`col-span-4 font-bold truncate ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
-                        {key}
-                      </div>
-
-                      <div className={`col-span-4 pr-2 break-all p-1.5 rounded-lg mr-1 ${
-                        isFoxconn ? 'text-rose-700 bg-rose-50/70' : 'text-rose-300 bg-rose-950/30'
-                      }`}>
-                        {formatValue(bVal)}
-                      </div>
-
-                      <div className={`col-span-4 break-all p-1.5 rounded-lg ${
-                        isFoxconn ? 'text-emerald-700 bg-emerald-50/70' : 'text-emerald-300 bg-emerald-950/30'
-                      }`}>
-                        {formatValue(aVal)}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <JsonCodeBlock
+                title={`🔴 ${t('modals.form.historyRestore.diffModal.colBefore')}`}
+                badgeColor="text-rose-400"
+                stateObj={beforeObj}
+                allKeys={allKeys}
+                changedSet={changedSet}
+              />
+              <JsonCodeBlock
+                title={`🟢 ${t('modals.form.historyRestore.diffModal.colAfter')}`}
+                badgeColor="text-emerald-400"
+                stateObj={afterObj}
+                allKeys={allKeys}
+                changedSet={changedSet}
+              />
             </div>
           )}
         </div>

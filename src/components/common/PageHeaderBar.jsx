@@ -162,7 +162,7 @@ export default function PageHeaderBar({
           <h1 className={`text-2xl font-black tracking-tight ${isFoxconn ? 'text-slate-900' : 'text-white'}`}>
             {resolvedTitle}
           </h1>
-          {renderBadge()}
+          {/* {renderBadge()} */}
         </div>
 
         {resolvedDesc && (

@@ -2,19 +2,58 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import useTheme from '../../../../../hooks/useTheme';
 
+function formatJsonValue(val) {
+  if (val === undefined || val === null) return '""';
+  if (typeof val === 'string') return JSON.stringify(val);
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val);
+  return JSON.stringify(val);
+}
+
+function getValueColorClass(val) {
+  if (val === undefined || val === null || typeof val === 'string') return 'text-[#ce9178]';
+  if (typeof val === 'number') return 'text-[#b5cea8]';
+  if (typeof val === 'boolean') return 'text-[#569cd6]';
+  return 'text-[#d4d4d4]';
+}
+
+function JsonCodeBlock({ title, badgeColor, stateObj, allKeys, changedSet }) {
+  return (
+    <div className="rounded-xl border border-zinc-800 bg-[#1e1e1e] overflow-hidden shadow-inner">
+      <div className="px-4 py-2 bg-[#252526] border-b border-zinc-800 flex items-center justify-between">
+        <span className={`text-xs font-bold ${badgeColor}`}>{title}</span>
+        <span className="text-[10px] font-mono text-zinc-400">JSON</span>
+      </div>
+      <pre className="p-4 font-mono text-xs leading-relaxed overflow-x-auto max-h-96 text-[#d4d4d4]">
+        <div className="text-[#ffd700]">{'{'}</div>
+        {allKeys.map((key, idx) => {
+          const val = stateObj?.[key];
+          const isChanged = changedSet.has(key);
+          const comma = idx < allKeys.length - 1 ? ',' : '';
+          return (
+            <div
+              key={key}
+              className={`pl-4 rounded px-1 -mx-1 ${
+                isChanged ? 'bg-amber-400/15 font-extrabold' : ''
+              }`}
+            >
+              <span className="text-[#9cdcfe]">"{key}"</span>
+              <span className="text-[#d4d4d4]">: </span>
+              <span className={getValueColorClass(val)}>{formatJsonValue(val)}</span>
+              <span className="text-[#d4d4d4]">{comma}</span>
+            </div>
+          );
+        })}
+        <div className="text-[#ffd700]">{'}'}</div>
+      </pre>
+    </div>
+  );
+}
+
 /**
  * ActionLogDiffModal
- * Modal đối soát trực quan so sánh dữ liệu Cũ (Before) và Mới (After) theo 2 cột song song (Side-by-Side)
- * Hỗ trợ chuyển đổi giữa xem dạng bảng thuộc tính và dạng JSON Raw.
+ * Modal đối soát trực quan dữ liệu Cũ (Before) và Mới (After) dưới dạng JSON syntax-highlighted.
  */
-
-export default function ActionLogDiffModal({
-  isOpen,
-  onClose,
-  log,
-  diffViewMode,
-  setDiffViewMode,
-}) {
+export default function ActionLogDiffModal({ isOpen, onClose, log }) {
   const { t } = useTranslation('autoline');
   const { brand } = useTheme();
   const isFoxconn = brand === 'foxconn';
@@ -26,19 +65,22 @@ export default function ActionLogDiffModal({
   const afterState = log.diff?.afterState || {};
   const changedFields = log.diff?.changedFields || [];
 
-  // Gom toàn bộ key thuộc tính duy nhất từ 2 snapshot
   const allKeys = Array.from(
     new Set([...Object.keys(beforeState), ...Object.keys(afterState)])
   );
+  const changedSet = new Set([
+    ...changedFields,
+    ...allKeys.filter((k) => JSON.stringify(beforeState[k]) !== JSON.stringify(afterState[k])),
+  ]);
 
   const handleCopyDiff = () => {
     const diffPayload = {
       actionId: log.id,
       targetCode: log.targetCode,
       targetTable: log.targetTable,
-      changedFields,
-      beforeState,
-      afterState,
+      changedFields: Array.from(changedSet),
+      beforeState: Object.keys(beforeState).length > 0 ? beforeState : '',
+      afterState: Object.keys(afterState).length > 0 ? afterState : '',
     };
     navigator.clipboard.writeText(JSON.stringify(diffPayload, null, 2));
     setCopied(true);
@@ -69,52 +111,32 @@ export default function ActionLogDiffModal({
                 <h3 className="text-sm font-bold uppercase tracking-wider">
                   {t('control.actionLogs.diffModal.title')}
                 </h3>
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-bold">
+                <span className="font-semibold text-xs px-2 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300">
                   {log.id}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">
-                {t('control.actionLogs.diffModal.targetLabel')} <strong className="text-blue-600 dark:text-blue-400">{log.targetCode}</strong> | {t('control.actionLogs.diffModal.tableLabel')}{' '}
-                <strong className="font-mono text-slate-700 dark:text-zinc-200">{log.targetTable}</strong>
+              <p className={`text-xs ${isFoxconn ? 'text-slate-500' : 'text-zinc-400'}`}>
+                {t('control.actionLogs.diffModal.targetLabel')}{' '}
+                <strong className={`font-semibold ${isFoxconn ? 'text-blue-600' : 'text-blue-400'}`}>
+                  {log.targetCode}
+                </strong>{' '}
+                | {t('control.actionLogs.diffModal.tableLabel')}{' '}
+                <strong className={`font-semibold ${isFoxconn ? 'text-slate-700' : 'text-zinc-200'}`}>
+                  {log.targetTable}
+                </strong>
               </p>
             </div>
           </div>
 
-          {/* Toggle Chế Độ Xem Bảng / JSON */}
           <div className="flex items-center gap-2">
-            <div className="flex items-center p-1 rounded-xl bg-slate-100 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => setDiffViewMode('table')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  diffViewMode === 'table'
-                    ? isFoxconn
-                      ? 'bg-white text-blue-600 shadow-xs'
-                      : 'bg-zinc-800 text-[#76B900] shadow-xs'
-                    : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                {t('control.actionLogs.diffModal.viewTable')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setDiffViewMode('json')}
-                className={`px-3 py-1 rounded-lg transition-all cursor-pointer ${
-                  diffViewMode === 'json'
-                    ? isFoxconn
-                      ? 'bg-white text-blue-600 shadow-xs'
-                      : 'bg-zinc-800 text-[#76B900] shadow-xs'
-                    : 'text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200'
-                }`}
-              >
-                {t('control.actionLogs.diffModal.viewJson')}
-              </button>
-            </div>
-
             <button
               type="button"
               onClick={handleCopyDiff}
-              className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 border border-slate-300 dark:border-zinc-700 transition-all cursor-pointer"
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                isFoxconn
+                  ? 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300'
+                  : 'bg-zinc-800 hover:bg-zinc-700 text-slate-100 border-zinc-700'
+              }`}
             >
               {copied ? t('control.actionLogs.diffModal.copied') : t('control.actionLogs.diffModal.copyDiff')}
             </button>
@@ -129,131 +151,24 @@ export default function ActionLogDiffModal({
           </div>
         </div>
 
-        {/* Body */}
-        <div className="p-6 overflow-y-auto space-y-4 text-xs">
-          {/* Tóm tắt số trường biến động */}
-          <div className="flex items-center justify-between p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400">
-            <div className="flex items-center gap-2">
-              <span className="text-base">⚠️</span>
-              <span>
-                {t('control.actionLogs.diffModal.diffNotice', { count: changedFields.length, action: log.actionType })}
-              </span>
-            </div>
-            <div className="flex items-center gap-1 font-mono text-[11px]">
-              {changedFields.map((f) => (
-                <span
-                  key={f}
-                  className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold"
-                >
-                  {f}
-                </span>
-              ))}
-            </div>
+        {/* Body: JSON Syntax Highlighted Side-by-Side */}
+        <div className="p-6 overflow-y-auto text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <JsonCodeBlock
+              title={`🔴 ${t('control.actionLogs.diffModal.oldSnapshotJson')}`}
+              badgeColor="text-rose-400"
+              stateObj={beforeState}
+              allKeys={allKeys}
+              changedSet={changedSet}
+            />
+            <JsonCodeBlock
+              title={`🟢 ${t('control.actionLogs.diffModal.newSnapshotJson')}`}
+              badgeColor="text-emerald-400"
+              stateObj={afterState}
+              allKeys={allKeys}
+              changedSet={changedSet}
+            />
           </div>
-
-          {diffViewMode === 'table' ? (
-            /* Chế Độ 1: Bảng So Sánh 2 Cột Song Song */
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Cột 1: Trạng Thái Cũ (Before State) */}
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/5 dark:bg-rose-950/20 overflow-hidden">
-                <div className="px-4 py-2.5 bg-rose-500/10 border-b border-rose-500/20 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 font-bold text-rose-600 dark:text-rose-400">
-                    <span>🔴</span>
-                    <span>{t('control.actionLogs.diffModal.beforeHeader')}</span>
-                  </div>
-                  <span className="text-[10px] uppercase font-bold text-rose-500 px-1.5 py-0.5 rounded bg-rose-500/10 border border-rose-500/20">
-                    {t('control.actionLogs.diffModal.beforeBadge')}
-                  </span>
-                </div>
-
-                <div className="divide-y divide-rose-500/10 font-mono text-xs">
-                  {allKeys.map((key) => {
-                    const isChanged = changedFields.includes(key);
-                    const val = beforeState[key];
-                    return (
-                      <div
-                        key={key}
-                        className={`p-3 flex items-start justify-between gap-3 ${
-                          isChanged ? 'bg-rose-500/10 font-bold' : ''
-                        }`}
-                      >
-                        <span className="text-slate-500 dark:text-zinc-400 font-semibold">{key}:</span>
-                        <span
-                          className={`break-all text-right ${
-                            isChanged
-                              ? 'text-rose-700 dark:text-rose-300'
-                              : 'text-slate-700 dark:text-zinc-300'
-                          }`}
-                        >
-                          {val !== undefined ? String(val) : t('control.actionLogs.diffModal.emptyOrNotExist')}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Cột 2: Trạng Thái Mới (After State) */}
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/20 overflow-hidden">
-                <div className="px-4 py-2.5 bg-emerald-500/10 border-b border-emerald-500/20 flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
-                    <span>🟢</span>
-                    <span>{t('control.actionLogs.diffModal.afterHeader')}</span>
-                  </div>
-                  <span className="text-[10px] uppercase font-bold text-emerald-500 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20">
-                    {t('control.actionLogs.diffModal.afterBadge')}
-                  </span>
-                </div>
-
-                <div className="divide-y divide-emerald-500/10 font-mono text-xs">
-                  {allKeys.map((key) => {
-                    const isChanged = changedFields.includes(key);
-                    const val = afterState[key];
-                    return (
-                      <div
-                        key={key}
-                        className={`p-3 flex items-start justify-between gap-3 ${
-                          isChanged ? 'bg-emerald-500/10 font-bold' : ''
-                        }`}
-                      >
-                        <span className="text-slate-500 dark:text-zinc-400 font-semibold">{key}:</span>
-                        <span
-                          className={`break-all text-right ${
-                            isChanged
-                              ? 'text-emerald-700 dark:text-[#76B900]'
-                              : 'text-slate-700 dark:text-zinc-300'
-                          }`}
-                        >
-                          {val !== undefined ? String(val) : t('control.actionLogs.diffModal.emptyOrNotExist')}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Chế Độ 2: Raw JSON Diff Viewer */
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 font-mono text-[11px]">
-              <div>
-                <span className="block font-bold text-rose-600 dark:text-rose-400 mb-1.5">
-                  {t('control.actionLogs.diffModal.oldSnapshotJson')}
-                </span>
-                <pre className="p-3.5 rounded-xl bg-slate-900 text-rose-300 dark:bg-zinc-950 border border-rose-500/30 overflow-x-auto max-h-80">
-                  {JSON.stringify(beforeState, null, 2)}
-                </pre>
-              </div>
-
-              <div>
-                <span className="block font-bold text-emerald-600 dark:text-emerald-400 mb-1.5">
-                  {t('control.actionLogs.diffModal.newSnapshotJson')}
-                </span>
-                <pre className="p-3.5 rounded-xl bg-slate-900 text-emerald-300 dark:bg-zinc-950 border border-emerald-500/30 overflow-x-auto max-h-80">
-                  {JSON.stringify(afterState, null, 2)}
-                </pre>
-              </div>
-            </div>
-          )}
         </div>
 
         {/* Footer */}
