@@ -33,6 +33,9 @@ export default function useAutolineOperations() {
   // 3. Modals state
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isChangeCarrierModalOpen, setIsChangeCarrierModalOpen] = useState(false);
+  const [undoModalStep, setUndoModalStep] = useState(0); // 0: closed, 1: step 1, 2: step 2
+  const [clearUndoModalStep, setClearUndoModalStep] = useState(0); // 0: closed, 1: step 1, 2: step 2
+  const [resetCarrierModalStep, setResetCarrierModalStep] = useState(0); // 0: closed, 1: step 1, 2: step 2
 
   // 4. Toast Feedback
   const [toast, setToast] = useState(null);
@@ -107,6 +110,58 @@ export default function useAutolineOperations() {
     showToast('Các thao tác điều khiển chưa được triển khai trong giai đoạn này.', 'info');
   }, [showToast]);
 
+  const handleOpenUndoModal = useCallback(() => {
+    if (!productData?.serialNumber || !selectedStep) {
+      showToast('Vui lòng tra cứu sản phẩm và chọn công đoạn cần UNDO.', 'warning');
+      return;
+    }
+    setUndoModalStep(1);
+  }, [productData?.serialNumber, selectedStep, showToast]);
+
+  const handleConfirmUndo = useCallback(() => {
+    setUndoModalStep(0);
+    notifyNotImplemented();
+  }, [notifyNotImplemented]);
+
+  const handleOpenChangeCarrierModal = useCallback(() => {
+    if (!productData?.serialNumber) {
+      showToast('Vui lòng tra cứu sản phẩm trước khi đổi Carrier (Jig).', 'warning');
+      return;
+    }
+    setIsChangeCarrierModalOpen(true);
+  }, [productData?.serialNumber, showToast]);
+
+  const handleConfirmChangeCarrier = useCallback(() => {
+    setIsChangeCarrierModalOpen(false);
+    notifyNotImplemented();
+  }, [notifyNotImplemented]);
+
+  const handleOpenClearUndoModal = useCallback(() => {
+    if (!productData?.serialNumber) {
+      showToast('Vui lòng tra cứu sản phẩm trước khi Xoá UNDO.', 'warning');
+      return;
+    }
+    setClearUndoModalStep(1);
+  }, [productData?.serialNumber, showToast]);
+
+  const handleConfirmClearUndo = useCallback(() => {
+    setClearUndoModalStep(0);
+    notifyNotImplemented();
+  }, [notifyNotImplemented]);
+
+  const handleOpenResetCarrierModal = useCallback(() => {
+    if (!productData?.serialNumber) {
+      showToast('Vui lòng tra cứu sản phẩm trước khi RESET Carrier (Jig).', 'warning');
+      return;
+    }
+    setResetCarrierModalStep(1);
+  }, [productData?.serialNumber, showToast]);
+
+  const handleConfirmResetCarrier = useCallback(() => {
+    setResetCarrierModalStep(0);
+    notifyNotImplemented();
+  }, [notifyNotImplemented]);
+
   return {
     scanMode,
     setScanMode,
@@ -126,11 +181,21 @@ export default function useAutolineOperations() {
     setIsDetailModalOpen,
     isChangeCarrierModalOpen,
     setIsChangeCarrierModalOpen,
+    undoModalStep,
+    setUndoModalStep,
+    clearUndoModalStep,
+    setClearUndoModalStep,
+    resetCarrierModalStep,
+    setResetCarrierModalStep,
 
-    handleUndo: notifyNotImplemented,
-    handleChangeCarrier: notifyNotImplemented,
-    handleClearUndo: notifyNotImplemented,
-    handleResetCarrier: notifyNotImplemented,
+    handleUndo: handleOpenUndoModal,
+    handleConfirmUndo,
+    handleOpenChangeCarrier: handleOpenChangeCarrierModal,
+    handleChangeCarrier: handleConfirmChangeCarrier,
+    handleClearUndo: handleOpenClearUndoModal,
+    handleConfirmClearUndo,
+    handleResetCarrier: handleOpenResetCarrierModal,
+    handleConfirmResetCarrier,
 
     toast,
   };

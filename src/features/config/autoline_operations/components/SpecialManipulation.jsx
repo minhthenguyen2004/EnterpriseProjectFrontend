@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function SpecialManipulation({
   isFoxconn,
-  disabled = true,
+  disabled = false,
   onUndo,
   onOpenChangeCarrier,
   onClearUndo,

@@ -67,7 +67,7 @@ export default function StageDetailsSidebar({
       {/* 4. ĐỀ MỤC: THAO TÁC ĐẶC BIỆT (Loạt nút xếp theo hàng dọc) */}
       <SpecialManipulation
         isFoxconn={isFoxconn}
-        disabled={true}
+        disabled={false}
         onUndo={onUndo}
         onOpenChangeCarrier={onOpenChangeCarrier}
         onClearUndo={onClearUndo}

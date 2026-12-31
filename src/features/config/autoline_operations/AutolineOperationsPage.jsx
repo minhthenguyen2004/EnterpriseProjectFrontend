@@ -7,6 +7,9 @@ import ProductionRoutingTable from './components/ProductionRoutingTable';
 import StageDetailsSidebar from './components/StageDetailsSidebar';
 import StageDetailHistoryModal from './components/modals/StageDetailHistoryModal';
 import ChangeCarrierModal from './components/modals/ChangeCarrierModal';
+import UndoConfirmModal from './components/modals/UndoConfirmModal';
+import ClearUndoConfirmModal from './components/modals/ClearUndoConfirmModal';
+import ResetCarrierConfirmModal from './components/modals/ResetCarrierConfirmModal';
 
 export default function AutolineOperationsPage() {
   const { t } = useTranslation('autoline');
@@ -35,12 +38,22 @@ export default function AutolineOperationsPage() {
     setIsDetailModalOpen,
     isChangeCarrierModalOpen,
     setIsChangeCarrierModalOpen,
+    undoModalStep,
+    setUndoModalStep,
+    clearUndoModalStep,
+    setClearUndoModalStep,
+    resetCarrierModalStep,
+    setResetCarrierModalStep,
 
     // Special Operations
     handleUndo,
+    handleConfirmUndo,
+    handleOpenChangeCarrier,
     handleChangeCarrier,
     handleClearUndo,
+    handleConfirmClearUndo,
     handleResetCarrier,
+    handleConfirmResetCarrier,
 
     // Toast
     toast
@@ -135,7 +148,7 @@ export default function AutolineOperationsPage() {
             productData={productData}
             onOpenStageDetails={() => setIsDetailModalOpen(true)}
             onUndo={handleUndo}
-            onOpenChangeCarrier={() => setIsChangeCarrierModalOpen(true)}
+            onOpenChangeCarrier={handleOpenChangeCarrier}
             onClearUndo={handleClearUndo}
             onResetCarrier={handleResetCarrier}
           />
@@ -154,8 +167,40 @@ export default function AutolineOperationsPage() {
       <ChangeCarrierModal
         isOpen={isChangeCarrierModalOpen}
         onClose={() => setIsChangeCarrierModalOpen(false)}
+        productData={productData}
         currentCarrier={productData.carrierCode}
         onConfirmChange={handleChangeCarrier}
+      />
+
+      {/* 5b. Modal: Xác nhận UNDO 2 bước */}
+      <UndoConfirmModal
+        isOpen={undoModalStep > 0}
+        modalStep={undoModalStep}
+        onClose={() => setUndoModalStep(0)}
+        onContinue={() => setUndoModalStep(2)}
+        onConfirm={handleConfirmUndo}
+        productData={productData}
+        selectedStep={selectedStep}
+      />
+
+      {/* 5c. Modal: Xác nhận Xoá UNDO 2 bước */}
+      <ClearUndoConfirmModal
+        isOpen={clearUndoModalStep > 0}
+        modalStep={clearUndoModalStep}
+        onClose={() => setClearUndoModalStep(0)}
+        onContinue={() => setClearUndoModalStep(2)}
+        onConfirm={handleConfirmClearUndo}
+        productData={productData}
+      />
+
+      {/* 5d. Modal: Xác nhận RESET Carrier (Jig) 2 bước */}
+      <ResetCarrierConfirmModal
+        isOpen={resetCarrierModalStep > 0}
+        modalStep={resetCarrierModalStep}
+        onClose={() => setResetCarrierModalStep(0)}
+        onContinue={() => setResetCarrierModalStep(2)}
+        onConfirm={handleConfirmResetCarrier}
+        productData={productData}
       />
 
       {/* 6. Floating Toast Notification */}
